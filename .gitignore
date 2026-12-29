@@ -1,0 +1,9 @@
+dist/
+site/
+out/
+got/
+__pycache__/
+target/
+.DS_Store
+said.*
+changed.txt
