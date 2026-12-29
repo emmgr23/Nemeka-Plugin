@@ -31,7 +31,8 @@ def picture(package, path, to):
 def keep(out, root="."):
     out, root = Path(out), Path(root)
     claimed = json.loads((out / "plugin.json").read_text("utf-8"))
-    package = out / json.loads((out / "result.json").read_text("utf-8"))["file"]
+    built = json.loads((out / "result.json").read_text("utf-8"))
+    package, installed = out / built["file"], built.get("installed")
     # THE PACKAGE IS WHAT PEOPLE GET: what the store shows is read from it, not from what the build said.
     with zipfile.ZipFile(package) as z:
         for n in z.namelist():
@@ -56,6 +57,7 @@ def keep(out, root="."):
         "icon": icon, "pictures": pictures, "source": claimed["source"], "address": claimed["address"], "commit": claimed["commit"], "license": m["license"],
         "version": m["version"], "nemeka": m["nemeka"], "file": f"https://github.com/{REPO}/releases/download/{tag}/{tag}.mcpb",
         "sha256": hashlib.sha256(package.read_bytes()).hexdigest(), "size": package.stat().st_size,
+        "installed": installed if isinstance(installed, int) and 0 < installed < 20_000_000_000 else None,
         "permissions": m["permissions"], "devices": m["devices"], "first": before.get("first", today), "published": today,
     }
     page.parent.mkdir(exist_ok=True)

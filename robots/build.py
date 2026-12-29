@@ -62,6 +62,11 @@ def pack(folder, m, to):
             z.writestr(info, p.read_bytes())
 
 
+def weigh(*folders):
+    """What it takes on a Mac, with its packages: the package alone says much less."""
+    return sum(p.lstat().st_size for f in folders for p in Path(f).rglob("*") if p.is_file() and not p.is_symlink())
+
+
 def build(source, m, out):
     out = Path(out)
     work = out / "work"
@@ -75,7 +80,7 @@ def build(source, m, out):
             raise plugin.Wrong(f"It does not start in its locked space. {e}") from None
         file = out / f"{m['id']}-{m['version']}.mcpb"
         pack(source, m, file)
-        return file, [t["name"] for t in found]
+        return file, [t["name"] for t in found], weigh(source, work / "env")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -84,8 +89,8 @@ if __name__ == "__main__":
     out = Path("out")
     m = json.loads((out / "plugin.json").read_text("utf-8"))
     try:
-        file, tools = build(out / "source", m, out)
-        (out / "result.json").write_text(json.dumps({"file": file.name, "tools": tools}), "utf-8")
+        file, tools, installed = build(out / "source", m, out)
+        (out / "result.json").write_text(json.dumps({"file": file.name, "tools": tools, "installed": installed}), "utf-8")
         print(f"{m['id']} {m['version']}: starts locked, {len(tools)} tool(s).")
     except plugin.Wrong as e:
         (out / "wrong.txt").write_text(str(e), "utf-8")

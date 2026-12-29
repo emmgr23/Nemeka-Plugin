@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -88,6 +89,15 @@ class Links(Case):
         self.assertEqual(look.field(body, "Your project"), "https://github.com/lea/cards")
 
 
+class Jobs(Case):
+    def test_they_find_what_the_others_left(self):
+        """The first real share failed here: `*ed` finds “looked”, never “built”."""
+        text = (ROOT / ".github/workflows/one.yml").read_text("utf-8")
+        left = set(re.findall(r'name: "(\w+)\$\{\{ inputs\.known \}\}"', text))
+        taken = re.search(r'pattern: "\{([\w,]+)\}\$\{\{ inputs\.known \}\}"', text).group(1)
+        self.assertEqual(left, set(taken.split(",")))
+
+
 class FromEndToEnd(Case):
     def test_share_then_store(self):
         s, out = self.starter(), self.t / "out"
@@ -96,9 +106,10 @@ class FromEndToEnd(Case):
         m.update(id="lea.my-plugin", by="lea", commit="abc1234", source="https://github.com/lea/x", address="https://github.com/lea/x")
         shutil.copytree(s, out / "source")
         (out / "plugin.json").write_text(json.dumps(m))
-        file, tools = build.build(out / "source", m, out)
+        file, tools, installed = build.build(out / "source", m, out)
+        self.assertGreater(installed, 1_000_000, "its packages count")
         self.assertEqual(sorted(tools), ["add", "items", "remove"])
-        (out / "result.json").write_text(json.dumps({"file": file.name, "tools": tools}))
+        (out / "result.json").write_text(json.dumps({"file": file.name, "tools": tools, "installed": installed}))
         with zipfile.ZipFile(file) as z:
             self.assertIn("server/main.py", z.namelist())
             self.assertFalse([n for n in z.namelist() if ".." in n or n.startswith("/")])
@@ -108,7 +119,7 @@ class FromEndToEnd(Case):
         entry, tag = keep.keep(out, self.t)
         self.assertEqual((entry["id"], tag, entry["official"]), ("lea.my-plugin", "lea.my-plugin-0.1.0", False))
         got = store.make(self.t, self.t / "site", {"lea.my-plugin": 12})
-        self.assertEqual((got["plugins"][0]["id"], got["plugins"][0]["downloads"]), ("lea.my-plugin", 12))
+        self.assertEqual((got["plugins"][0]["id"], got["plugins"][0]["downloads"], got["plugins"][0]["installed"]), ("lea.my-plugin", 12, installed))
         self.assertTrue((self.t / "site/icons/lea.my-plugin.png").exists())
         # Somebody else cannot take the name.
         m["by"] = "max"

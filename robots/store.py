@@ -7,7 +7,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-SHOWN = ["id", "name", "by", "official", "summary", "about", "icon", "pictures", "source", "license", "version", "nemeka", "file", "sha256", "size",
+SHOWN = ["id", "name", "by", "official", "summary", "about", "icon", "pictures", "source", "license", "version", "nemeka", "file", "sha256", "size", "installed",
          "signature", "permissions", "devices", "published"]
 
 
