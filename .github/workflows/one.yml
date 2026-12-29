@@ -1,5 +1,5 @@
-# One plugin, from its public code to the store. Three jobs, so that the one that runs the plugin holds
-# no key, and the one that writes in the store runs nothing of it.
+# One plugin, from its public code to the store. The job that runs the plugin holds no key, and the one
+# that writes in the store runs nothing of it.
 name: One plugin
 on:
   workflow_call:
@@ -19,53 +19,65 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", KNOWN: "${{ inputs.known }}", ISSUE: "${{ inputs.issue }}" }
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: "looked${{ inputs.known }}${{ inputs.issue }}", path: out, retention-days: 3 }
+        with: { name: "looked${{ inputs.known }}", path: out, retention-days: 3 }
 
   build:
     needs: look
-    runs-on: macos-26
-    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
     permissions: { contents: read }
-    outputs: { mac: "${{ steps.mac.outputs.here }}" }
-    steps:
-      # When GitHub has no Mac free, it gives up after a quarter of an hour and nothing here runs.
-      - id: mac
-        run: echo "here=yes" >> "$GITHUB_OUTPUT"
+    outputs: { mac: "${{ steps.mac.outputs.mac }}" }
+    steps: &build
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2, it has no short name
         with: { enable-cache: false }
+      - if: runner.os == 'Linux'
+        run: sh robots/linux.sh
       - uses: actions/download-artifact@v8
-        with: { name: "looked${{ inputs.known }}${{ inputs.issue }}", path: out }
+        with: { name: "looked${{ inputs.known }}", path: out }
       - run: python3 robots/build.py
+      - id: mac
+        if: always()
+        run: if [ -f out/mac.txt ]; then echo "mac=yes" >> "$GITHUB_OUTPUT"; fi
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: "built${{ inputs.known }}${{ inputs.issue }}"
+          name: "built${{ inputs.known }}"
+          overwrite: true
           path: |
             out/*.mcpb
             out/*.json
-            out/wrong.txt
+            out/*.txt
           retention-days: 3
 
+  # Only for the few that Linux cannot build or start: GitHub lends few Macs.
+  mac:
+    needs: build
+    if: needs.build.outputs.mac == 'yes'
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions: { contents: read }
+    steps: *build
+
   keep:
-    needs: [look, build]
+    needs: [look, build, mac]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: write, issues: write }
-    env: { GH_TOKEN: "${{ github.token }}", ISSUE: "${{ inputs.issue }}", LOOKED: "${{ needs.look.result }}", MAC: "${{ needs.build.outputs.mac }}" }
+    env: { GH_TOKEN: "${{ github.token }}", ISSUE: "${{ inputs.issue }}" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { pattern: "{looked,built}${{ inputs.known }}${{ inputs.issue }}", path: got }
+        with: { pattern: "{looked,built}${{ inputs.known }}", path: got }
       - id: keep
         run: |
           mkdir -p out
           cp got/looked*/*.* out/ 2>/dev/null || true
           cp got/built*/* out/ 2>/dev/null || true
-          if [ "$LOOKED" = success ] && [ "$MAC" != yes ]; then
-            echo 'GitHub has no Mac free right now, and the robot needs one to start your plugin in its locked space. Nothing is wrong with it. The robot tries again by itself every hour.' > said.md
+          if [ ! -f out/result.json ] && [ -f out/mac.txt ]; then
+            echo 'Not in the store yet. Your plugin needs a Mac to be built, and GitHub has none free right now. Nothing is wrong with it: edit this issue later to try again.' > said.md
             echo "kept=waiting" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -90,16 +102,8 @@ jobs:
       - if: always() && env.ISSUE != ''
         env: { KEPT: "${{ steps.keep.outputs.kept }}" }
         run: |
-          waited=$(gh issue view "$ISSUE" --json labels --jq '[.labels[].name] | any(. == "waiting")')
-          if [ "$KEPT" = waiting ]; then
-            if [ "$waited" = true ]; then exit 0; fi   # Said once, not every hour.
-            gh label create waiting --description "No free Mac yet: the robot tries again every hour" --color 8fc7ff --force
-            gh issue edit "$ISSUE" --add-label waiting
-          elif [ "$waited" = true ]; then
-            gh issue edit "$ISSUE" --remove-label waiting
-          fi
           if [ -z "$KEPT" ]; then
-            echo "The robot has a problem of its own, your plugin did nothing wrong. @$GITHUB_REPOSITORY_OWNER, please look." > said.md
+            echo "The robot has a problem of its own, your plugin did nothing wrong. @$GITHUB_REPOSITORY_OWNER, please look. Edit this issue later to try again." > said.md
           fi
           gh issue comment "$ISSUE" --body-file said.md
           if [ "$KEPT" = yes ]; then gh issue close "$ISSUE" --reason completed; fi
