@@ -6,40 +6,42 @@ on:
     inputs:
       known: { type: string, default: "" }   # a new version of this one
       issue: { type: string, default: "" }   # or the link someone shared
-    outputs:
-      kept: { value: "${{ jobs.keep.outputs.kept }}" }
 permissions: {}
 jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions: { contents: read }
+    permissions: { contents: read, issues: read }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - run: python3 robots/look.py ${KNOWN:+"$KNOWN"}
-        env: { GH_TOKEN: "${{ github.token }}", KNOWN: "${{ inputs.known }}" }
+      - run: python3 robots/look.py
+        env: { GH_TOKEN: "${{ github.token }}", KNOWN: "${{ inputs.known }}", ISSUE: "${{ inputs.issue }}" }
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: "looked${{ inputs.known }}", path: out, retention-days: 3 }
+        with: { name: "looked${{ inputs.known }}${{ inputs.issue }}", path: out, retention-days: 3 }
 
   build:
     needs: look
     runs-on: macos-26
     timeout-minutes: 40
     permissions: { contents: read }
+    outputs: { mac: "${{ steps.mac.outputs.here }}" }
     steps:
+      # When GitHub has no Mac free, it gives up after a quarter of an hour and nothing here runs.
+      - id: mac
+        run: echo "here=yes" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2, it has no short name
         with: { enable-cache: false }
       - uses: actions/download-artifact@v8
-        with: { name: "looked${{ inputs.known }}", path: out }
+        with: { name: "looked${{ inputs.known }}${{ inputs.issue }}", path: out }
       - run: python3 robots/build.py
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: "built${{ inputs.known }}"
+          name: "built${{ inputs.known }}${{ inputs.issue }}"
           path: |
             out/*.mcpb
             out/*.json
@@ -52,38 +54,52 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: write, issues: write }
-    outputs: { kept: "${{ steps.keep.outputs.kept }}" }
-    env: { GH_TOKEN: "${{ github.token }}", ISSUE: "${{ inputs.issue }}" }
+    env: { GH_TOKEN: "${{ github.token }}", ISSUE: "${{ inputs.issue }}", LOOKED: "${{ needs.look.result }}", MAC: "${{ needs.build.outputs.mac }}" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { pattern: "{looked,built}${{ inputs.known }}", path: got }
+        with: { pattern: "{looked,built}${{ inputs.known }}${{ inputs.issue }}", path: got }
       - id: keep
         run: |
           mkdir -p out
           cp got/looked*/*.* out/ 2>/dev/null || true
           cp got/built*/* out/ 2>/dev/null || true
+          if [ "$LOOKED" = success ] && [ "$MAC" != yes ]; then
+            echo 'GitHub has no Mac free right now, and the robot needs one to start your plugin in its locked space. Nothing is wrong with it. The robot tries again by itself every hour.' > said.md
+            echo "kept=waiting" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ ! -f out/result.json ] || ! python3 robots/keep.py > said.md; then
             if [ -s out/wrong.txt ]; then
               { printf 'Not in the store yet.\n\n'; cat out/wrong.txt; printf '\n\nCorrect it, push, then edit this issue: the robot looks again.\n'; } > said.md
-            else
-              # Not the fault of the plugin: this run ends in red, so that the owner of the store knows.
-              echo "The robot has a problem of its own, your plugin did nothing wrong. @$GITHUB_REPOSITORY_OWNER, please look. Edit this issue later to try again." > said.md
-              echo "kept=broken" >> "$GITHUB_OUTPUT"
+              echo "kept=refused" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
-            exit 0
+            exit 1
           fi
           TAG=$(cat out/tag.txt)
           gh release create "$TAG" "out/$TAG.mcpb" --title "$TAG" --notes "Built by the robot from public code." --latest=false || gh release upload "$TAG" "out/$TAG.mcpb" --clobber
           git config user.name "nemeka-robot"; git config user.email "robot@users.noreply.github.com"
           git add community icons pictures 2>/dev/null || git add community icons
           git commit -m "$TAG" || true
-          kept=broken
-          for n in 1 2 3; do if git pull --rebase && git push; then kept=yes; break; fi; sleep 5; done
-          echo "kept=$kept" >> "$GITHUB_OUTPUT"
-      - if: env.ISSUE != ''
+          for n in 1 2 3; do
+            if git pull --rebase && git push; then echo "kept=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - if: always() && env.ISSUE != ''
+        env: { KEPT: "${{ steps.keep.outputs.kept }}" }
         run: |
+          waited=$(gh issue view "$ISSUE" --json labels --jq '[.labels[].name] | any(. == "waiting")')
+          if [ "$KEPT" = waiting ]; then
+            if [ "$waited" = true ]; then exit 0; fi   # Said once, not every hour.
+            gh label create waiting --description "No free Mac yet: the robot tries again every hour" --color 8fc7ff --force
+            gh issue edit "$ISSUE" --add-label waiting
+          elif [ "$waited" = true ]; then
+            gh issue edit "$ISSUE" --remove-label waiting
+          fi
+          if [ -z "$KEPT" ]; then
+            echo "The robot has a problem of its own, your plugin did nothing wrong. @$GITHUB_REPOSITORY_OWNER, please look." > said.md
+          fi
           gh issue comment "$ISSUE" --body-file said.md
-          if [ "${{ steps.keep.outputs.kept }}" = yes ]; then gh issue close "$ISSUE" --reason completed; fi
-      - if: always() && steps.keep.outputs.kept == 'broken'
-        run: exit 1
+          if [ "$KEPT" = yes ]; then gh issue close "$ISSUE" --reason completed; fi
