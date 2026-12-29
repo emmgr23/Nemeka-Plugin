@@ -1,0 +1,18 @@
+[
+  { "name": "the smallest one", "manifest": { "name": "hello", "version": "1.0.0", "description": "Says hello.", "server": { "type": "uv", "entry_point": "server/main.py" } }, "permissions": {} },
+  { "name": "everything at once", "manifest": { "name": "lamp", "version": "1.2.0", "description": "Lights up.", "server": { "type": "binary", "entry_point": "server/lamp" }, "_meta": { "dev.emmgr.nemeka": { "format": 1, "kind": "panel", "page": { "file": "ui/index.html" }, "permissions": {
+      "network": { "scope": "devices", "ports": [80, 99999], "why": "To talk to your lamp" }, "sites": { "list": ["API.Example.com", "*.example.org"], "why": "To read the weather" }, "files": { "scope": "chosen", "why": "To open a picture" },
+      "usb": { "why": "To find it" }, "ai": { "daily": 40, "why": "To name the colours" }, "background": { "why": "To light up at sunset" } } } } },
+    "permissions": { "network": "devices", "ports": [80], "sites": ["api.example.com", "*.example.org"], "files": "chosen", "usb": true, "aiDaily": 5, "background": true } },
+  { "name": "own folder and no network need no reason", "manifest": { "name": "quiet", "version": "1", "description": "x", "server": { "type": "python", "entry_point": "a.py" }, "_meta": { "dev.emmgr.nemeka": { "permissions": { "network": { "scope": "none" }, "files": { "scope": "own" } } } } }, "permissions": {} },
+  { "name": "no reason", "says": "why", "manifest": { "name": "a", "version": "1.0", "description": "x", "server": { "type": "uv", "entry_point": "a.py" }, "_meta": { "dev.emmgr.nemeka": { "permissions": { "network": { "scope": "all" } } } } } },
+  { "name": "a permission that does not exist", "says": "not something", "manifest": { "name": "a", "version": "1.0", "description": "x", "server": { "type": "uv", "entry_point": "a.py" }, "_meta": { "dev.emmgr.nemeka": { "permissions": { "screen": { "why": "x" } } } } } },
+  { "name": "every site", "says": "not a site", "manifest": { "name": "a", "version": "1.0", "description": "x", "server": { "type": "uv", "entry_point": "a.py" }, "_meta": { "dev.emmgr.nemeka": { "permissions": { "sites": { "list": ["*"], "why": "x" } } } } } },
+  { "name": "devices without ports", "says": "ports", "manifest": { "name": "a", "version": "1.0", "description": "x", "server": { "type": "uv", "entry_point": "a.py" }, "_meta": { "dev.emmgr.nemeka": { "permissions": { "network": { "scope": "devices", "why": "x" } } } } } },
+  { "name": "outside", "says": "outside", "manifest": { "name": "a", "version": "1.0", "description": "x", "server": { "type": "uv", "entry_point": "../a.py" } } },
+  { "name": "a node program", "says": "do not run", "manifest": { "name": "a", "version": "1.0", "description": "x", "server": { "type": "node", "entry_point": "a.js" } } },
+  { "name": "a strange name", "says": "cannot be", "manifest": { "name": "My Plugin", "version": "1.0", "description": "x", "server": { "type": "uv", "entry_point": "a.py" } } },
+  { "name": "a strange version", "says": "not a version", "manifest": { "name": "a", "version": "one", "description": "x", "server": { "type": "uv", "entry_point": "a.py" } } },
+  { "name": "a page without its file", "says": "page", "manifest": { "name": "a", "version": "1.0", "description": "x", "server": { "type": "uv", "entry_point": "a.py" }, "_meta": { "dev.emmgr.nemeka": { "kind": "page" } } } },
+  { "name": "no description", "says": "description", "manifest": { "name": "a", "version": "1.0", "server": { "type": "uv", "entry_point": "a.py" } } }
+]
