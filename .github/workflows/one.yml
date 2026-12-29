@@ -57,24 +57,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { pattern: "*ed${{ inputs.known }}", path: got }
+        with: { pattern: "{looked,built}${{ inputs.known }}", path: got }
       - id: keep
         run: |
           mkdir -p out
           cp got/looked*/*.* out/ 2>/dev/null || true
           cp got/built*/* out/ 2>/dev/null || true
           if [ ! -f out/result.json ] || ! python3 robots/keep.py > said.md; then
-            { printf 'Not in the store yet.\n\n'; cat out/wrong.txt 2>/dev/null || echo 'The robot had a problem of its own. Edit this issue to try again.'; printf '\n\nCorrect it, push, then edit this issue: the robot looks again.\n'; } > said.md
+            if [ -s out/wrong.txt ]; then
+              { printf 'Not in the store yet.\n\n'; cat out/wrong.txt; printf '\n\nCorrect it, push, then edit this issue: the robot looks again.\n'; } > said.md
+            else
+              # Not the fault of the plugin: this run ends in red, so that the owner of the store knows.
+              echo "The robot has a problem of its own, your plugin did nothing wrong. @$GITHUB_REPOSITORY_OWNER, please look. Edit this issue later to try again." > said.md
+              echo "kept=broken" >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
           TAG=$(cat out/tag.txt)
-          gh release create "$TAG" "out/$TAG.mcpb" --title "$TAG" --notes "Built by the robot from public code." || gh release upload "$TAG" "out/$TAG.mcpb" --clobber
+          gh release create "$TAG" "out/$TAG.mcpb" --title "$TAG" --notes "Built by the robot from public code." --latest=false || gh release upload "$TAG" "out/$TAG.mcpb" --clobber
           git config user.name "nemeka-robot"; git config user.email "robot@users.noreply.github.com"
           git add community icons pictures 2>/dev/null || git add community icons
           git commit -m "$TAG" || true
-          for n in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
-          echo "kept=yes" >> "$GITHUB_OUTPUT"
+          kept=broken
+          for n in 1 2 3; do if git pull --rebase && git push; then kept=yes; break; fi; sleep 5; done
+          echo "kept=$kept" >> "$GITHUB_OUTPUT"
       - if: env.ISSUE != ''
         run: |
           gh issue comment "$ISSUE" --body-file said.md
           if [ "${{ steps.keep.outputs.kept }}" = yes ]; then gh issue close "$ISSUE" --reason completed; fi
+      - if: always() && steps.keep.outputs.kept == 'broken'
+        run: exit 1
