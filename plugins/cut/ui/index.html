@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Cut</title>
+<link rel="stylesheet" href="/nemeka/kit.css">
+<link rel="stylesheet" href="cut.css">
+
+<svg style="display:none">
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6.2 4.3a.8.8 0 0 1 1.2-.7l8.3 5.7a.8.8 0 0 1 0 1.4l-8.3 5.7a.8.8 0 0 1-1.200-.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path d="M6.500 4h2.200v12H6.500zM11.300 4h2.200v12h-2.200z" fill="currentColor"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7.200 4.500 3.800 7.900l3.400 3.400M4.200 7.900h7.300a4 4 0 0 1 0 8H8.200"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 20 20"><path d="m12.800 4.500 3.400 3.400-3.400 3.400M15.800 7.900H8.500a4 4 0 0 0 0 8h3.300"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 20 20"><circle cx="5.600" cy="5.800" r="2"/><circle cx="5.600" cy="14.200" r="2"/><path d="m7.300 7 9 6.200M7.300 13l9-6.200"/></symbol>
+  <symbol id="i-out" viewBox="0 0 20 20"><path d="M4.500 6h11M8 6V4.300h4V6M6 6l.7 9.700h6.600L14 6"/></symbol>
+  <symbol id="i-quiet" viewBox="0 0 20 20"><path d="M3 10h1.500M6.500 7v6M9.300 10h1.400M13.500 6v8M16 9v2"/></symbol>
+  <symbol id="i-loud" viewBox="0 0 20 20"><path d="M3.500 8v4H6l3.500 3V5L6 8zM12.500 7.700a3.400 3.400 0 0 1 0 4.600M14.700 5.600a6.300 6.300 0 0 1 0 8.800"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 20 20"><circle cx="9" cy="9" r="4.800"/><path d="m12.600 12.600 3.600 3.600"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M8 5v14M16 5v14M3.500 9.700H8M3.500 14.300H8M16 9.700h4.500M16 14.300h4.500"/></symbol>
+</svg>
+
+<header>
+  <select id="films" aria-label="The film"></select>
+  <span id="did" role="status"></span>
+  <span class="grow"></span>
+  <button class="icon" id="undo" aria-label="Undo" title="Undo (⌘Z)"><svg><use href="#i-undo"/></svg></button>
+  <button class="icon" id="redo" aria-label="Redo" title="Redo (⇧⌘Z)"><svg><use href="#i-redo"/></svg></button>
+  <button id="add">Add a video</button>
+  <button class="main" id="export">Export</button>
+</header>
+
+<main>
+  <video id="v0" playsinline preload="auto"></video>
+  <video id="v1" playsinline preload="auto"></video>
+  <section id="empty" hidden>
+    <svg class="big"><use href="#i-film"/></svg>
+    <h1>Cut a video</h1>
+    <p class="quiet">By hand here, or by telling Nemeka what you want.<br>It stays on this Mac.</p>
+    <button class="main" id="first">Open a video</button>
+  </section>
+</main>
+
+<footer>
+  <nav>
+    <button class="icon" id="toggle" aria-label="Play" title="Play (Space)"><svg><use href="#i-play"/></svg></button>
+    <output id="clock">0:00.0</output><span class="quiet" id="total"></span>
+    <span class="grow"></span>
+    <button class="tool" id="split" title="Cut at the line (S)"><svg><use href="#i-cut"/></svg>Cut here</button>
+    <button class="tool" id="remove" title="Take this piece out (Delete)"><svg><use href="#i-out"/></svg>Take out</button>
+    <button class="tool" id="silences" title="Take the silences out of the whole film"><svg><use href="#i-quiet"/></svg>Silences</button>
+    <label class="tool" title="The sound of this piece"><svg><use href="#i-loud"/></svg><input type="range" id="volume" min="0" max="200" step="5" aria-label="The sound of this piece"></label>
+    <span class="grow"></span>
+    <label class="tool" title="Zoom"><svg><use href="#i-zoom"/></svg><input type="range" id="zoom" min="0" max="100" value="0" aria-label="Zoom of the timeline"></label>
+  </nav>
+  <div id="scroll" tabindex="0" aria-label="The timeline">
+    <canvas id="canvas"></canvas>
+    <div id="track"><div id="pieces" role="listbox" aria-label="The pieces of the film"></div><div id="mark" hidden></div><div id="head"></div></div>
+  </div>
+</footer>
+
+<script type="module" src="cut.js"></script>
+</html>
