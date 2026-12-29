@@ -11,22 +11,26 @@
  "pictures": [],
  "source": "https://github.com/emmgr23/Nemeka-Plugin/tree/share-test/trial",
  "address": "https://github.com/emmgr23/Nemeka-Plugin/tree/share-test/trial",
- "commit": "874c1b349500ed1cfa507374902af76f8ef01918",
+ "commit": "da05e573da1de5ee7eec0665ee3e2262cdb89664",
  "license": "MIT",
- "version": "0.1.0",
+ "version": "0.2.0",
  "nemeka": null,
- "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/emmgr23.share-test-0.1.0/emmgr23.share-test-0.1.0.mcpb",
- "sha256": "cc27ad55140cc8ef050c9461ccedeca55d52e0423fdc9357d6e0feb6944530d0",
- "size": 12141,
- "installed": 27396859,
+ "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/emmgr23.share-test-0.2.0/emmgr23.share-test-0.2.0.mcpb",
+ "sha256": "97026542ac93315e16c287446e6b7bbc152818f25530333967f5a2831253a5e9",
+ "size": 12208,
+ "installed": 27397094,
  "permissions": {
   "network": "none",
   "ports": [],
-  "sites": [],
+  "sites": [
+   "api.open-meteo.com"
+  ],
   "files": "own",
   "usb": false,
   "background": false,
-  "why": {}
+  "why": {
+   "sites": "To try an update that asks for more"
+  }
  },
  "devices": [],
  "first": "2026-12-29",
