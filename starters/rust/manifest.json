@@ -1,0 +1,23 @@
+{
+  "manifest_version": "0.4",
+  "name": "my-plugin",
+  "display_name": "My plugin",
+  "version": "0.1.0",
+  "description": "A list you and Nemeka keep together.",
+  "author": { "name": "Me" },
+  "license": "MIT",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/my-plugin",
+    "mcp_config": { "command": "${__dirname}/server/my-plugin", "args": [] }
+  },
+  "_meta": {
+    "dev.emmgr.nemeka": {
+      "format": 1,
+      "kind": "panel",
+      "page": { "file": "ui/index.html" },
+      "instructions": "SKILL.md",
+      "permissions": {}
+    }
+  }
+}
