@@ -1,0 +1,29 @@
+{
+  "services": [
+    "com.apple.system.opendirectoryd.libinfo",
+    "com.apple.system.opendirectoryd.membership",
+    "com.apple.system.notification_center",
+    "com.apple.system.logger",
+    "com.apple.logd",
+    "com.apple.diagnosticd"
+  ],
+  "closed": [
+    "/usr/bin/open",
+    "/usr/bin/osascript",
+    "/bin/launchctl",
+    "/usr/bin/crontab",
+    "/usr/bin/at",
+    "/usr/bin/security",
+    "/usr/bin/sudo",
+    "/usr/bin/su",
+    "/usr/bin/login",
+    "/usr/bin/ssh",
+    "/usr/bin/automator",
+    "/usr/bin/shortcuts",
+    "/usr/sbin/screencapture",
+    "/usr/bin/pbcopy",
+    "/usr/bin/pbpaste",
+    "/usr/bin/tccutil",
+    "/usr/bin/defaults"
+  ]
+}
