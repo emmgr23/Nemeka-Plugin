@@ -52,6 +52,11 @@ def profile(code, data, tools, conversations, runtime, permissions, relay, home)
     return "\n".join(lines)
 
 
+def _links(folder):
+    """The links beside it that lead to it: uv starts `cpython-3.15`, which leads to `cpython-3.15.0`."""
+    return [e.path for e in os.scandir(os.path.dirname(folder)) if e.is_symlink() and os.path.realpath(e.path) == folder]
+
+
 def linux(code, own, runtime):
     hidden = [d for d in ("/home", "/root", "/tmp", "/mnt", "/media") if os.path.isdir(d)]
     line = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"]
@@ -59,6 +64,7 @@ def linux(code, own, runtime):
         line += ["--tmpfs", d]
     for p in [code, *runtime]:
         line += ["--ro-bind", p, p]
+        line += [x for link in _links(p) for x in ("--symlink", os.readlink(link), link)]
     line += ["--bind", own, own]
     for d in hidden:
         line += ["--remount-ro", d]  # Empty, and closed: a plugin that writes there would not work in Nemeka either.
