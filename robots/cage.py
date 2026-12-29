@@ -1,6 +1,7 @@
 """Starts a plugin in the same locked space as Nemeka, and asks for its tools.
 
-The profile is the one of Nemeka (`PluginCage.swift`): `cage-sample.sb` is compared on both sides.
+On a Mac, the profile is the one of Nemeka (`PluginCage.swift`): `cage-sample.sb` is compared on both sides.
+On Linux, `bwrap` closes the same doors: no network, no home, and it writes only in its own folders.
 """
 
 import json
@@ -51,6 +52,19 @@ def profile(code, data, tools, conversations, runtime, permissions, relay, home)
     return "\n".join(lines)
 
 
+def linux(code, own, runtime):
+    hidden = [d for d in ("/home", "/root", "/tmp", "/mnt", "/media") if os.path.isdir(d)]
+    line = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"]
+    for d in hidden:
+        line += ["--tmpfs", d]
+    for p in [code, *runtime]:
+        line += ["--ro-bind", p, p]
+    line += ["--bind", own, own]
+    for d in hidden:
+        line += ["--remount-ro", d]  # Empty, and closed: a plugin that writes there would not work in Nemeka either.
+    return line
+
+
 def tools(program, code, runtime, m, seconds=60):
     """Its tools, or a sentence that says why it does not start. No network at all here."""
     with tempfile.TemporaryDirectory() as t:
@@ -61,8 +75,9 @@ def tools(program, code, runtime, m, seconds=60):
                "PYTHONUNBUFFERED": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1", "NEMEKA_DATA": data, "NEMEKA_TOOLS": big, "NEMEKA_PLUGIN": "1",
                # What a person fills in is empty here: a plugin that needs a key must still start and say so.
                **{k: re.sub(r"\$\{user_config\.[^}]*\}", "", v).replace("${__dirname}", code) for k, v in m["environment"].items()}}
-        lock = []
-        if sys.platform == "darwin":
+        if sys.platform != "darwin":
+            lock = linux(code, t, runtime)
+        else:
             lock = ["/usr/bin/sandbox-exec", "-p", profile(code, data, big, [], runtime, m["permissions"], None, os.path.realpath(os.path.expanduser("~")))]
         errors = tempfile.TemporaryFile("w+")
         p = subprocess.Popen(lock + program, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, env=env, cwd=data, text=True)

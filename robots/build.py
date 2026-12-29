@@ -1,5 +1,7 @@
-"""Builds a plugin from its source, starts it locked, and packs it. On a Mac, with no key of any kind.
+"""Builds a plugin from its source, starts it locked, and packs it. With no key of any kind.
 
+On Linux, because GitHub lends few Macs and gives up after a quarter of an hour without one. What people get is
+built for the Mac all the same; a twin of it starts here. `OnlyMac` when that cannot be: then, and only then, a Mac.
 What comes out: `out/<id>-<version>.mcpb` and `out/result.json`.
 """
 
@@ -17,33 +19,65 @@ import plugin
 
 # The one of Nemeka: a package that has nothing ready for it would not install there either.
 PYTHON = os.environ.get("PLUGIN_PYTHON", "3.15")
+HERE = sys.platform == "darwin"  # On a Mac, the twin is the plugin itself.
+MAC = "aarch64-apple-darwin"
+ZIG = ["uvx", "-q", "--from", "cargo-zigbuild==0.25.1", "--with", "ziglang==0.17.1", "cargo-zigbuild", "zigbuild", "--target", MAC]
+
+
+class OnlyMac(Exception):
+    """Nothing wrong with it, but Linux cannot build it or start it."""
+
+
+def cargo(command, folder, target, linux):
+    """The one program it makes. `linux` when a failure may come from Linux and not from the plugin."""
+    r = subprocess.run([*command, "--release"], cwd=folder, capture_output=True, text=True, timeout=1500, env={**os.environ, "CARGO_TARGET_DIR": str(target)})
+    if r.returncode:
+        errors = [x for x in r.stderr.splitlines() if x.startswith("error")]
+        # A linker or a build script that wants the Mac: not a fault in the code.
+        if linux and any(x.startswith(("error: linking with", "error: failed to run custom build command")) for x in errors):
+            raise OnlyMac(" ".join(errors[:2])[:300])
+        raise plugin.Wrong("It does not build. " + " ".join(errors[:3])[:300])
+    made = [p for p in (target / (MAC if MAC in command else ".") / "release").iterdir() if p.is_file() and os.access(p, os.X_OK) and p.suffix == ""]
+    if len(made) != 1:
+        raise plugin.Wrong("Cargo must make exactly one program.")
+    return made[0]
+
+
+def packages(m, env, *more):
+    """Ready-made packages only: building one would run its code here, outside the cage."""
+    if not m["requirements"]:
+        return ""
+    r = subprocess.run(["uv", "pip", "install", "-q", "--only-binary", ":all:", "-p", str(env), *more, *m["requirements"]], capture_output=True, text=True, timeout=900,
+                       env={**os.environ, "MACOSX_DEPLOYMENT_TARGET": "26.0"})
+    return r.stderr.strip()[-300:] or "uv said nothing." if r.returncode else ""
 
 
 def program(folder, m, work):
     """The program to start, and the folders it may read."""
     folder = Path(os.path.realpath(folder))
     if m["program"] == "binary":
+        twin = folder / m["entry"]
         if (folder / "Cargo.toml").is_file():
-            r = subprocess.run(["cargo", "build", "--release"], cwd=folder, capture_output=True, text=True, timeout=1500, env={**os.environ, "CARGO_TARGET_DIR": str(work / "target")})
-            if r.returncode:
-                errors = [x for x in r.stderr.splitlines() if x.startswith("error")]
-                raise plugin.Wrong("It does not build. " + " ".join(errors[:3])[:300])
-            made = [p for p in (work / "target/release").iterdir() if p.is_file() and os.access(p, os.X_OK) and p.suffix == ""]
-            if len(made) != 1:
-                raise plugin.Wrong("Cargo must make exactly one program.")
-            (folder / m["entry"]).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(made[0], folder / m["entry"])
-        if not (folder / m["entry"]).is_file():
+            if not HERE:
+                subprocess.run(["rustup", "target", "add", MAC], cwd=folder, capture_output=True, timeout=300, check=True)
+            made = cargo(["cargo", "build"] if HERE else ZIG, folder, work / "target", linux=not HERE)
+            twin.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(made, twin)
+            if not HERE:
+                twin = cargo(["cargo", "build"], folder, work / "twin", linux=True)
+        elif not twin.is_file():
             raise plugin.Wrong(f"The program “{m['entry']}” is not there, and there is no Cargo.toml to build it from.")
+        elif not HERE:
+            raise OnlyMac("Its program is already built, for the Mac.")
         (folder / m["entry"]).chmod(0o755)
-        return [str(folder / m["entry"])] + [a.replace("${__dirname}", str(folder)) for a in m["arguments"]], []
+        return [str(twin)] + [a.replace("${__dirname}", str(folder)) for a in m["arguments"]], [] if HERE else [str(work / "twin")]
     env = work / "env"
     subprocess.run(["uv", "venv", "-q", "--python", PYTHON, str(env)], check=True, timeout=300)
-    if m["requirements"]:
-        # Ready-made packages only: building one would run its code here, outside the cage.
-        r = subprocess.run(["uv", "pip", "install", "-q", "--only-binary", ":all:", "-p", str(env), *m["requirements"]], capture_output=True, text=True, timeout=900)
-        if r.returncode:
-            raise plugin.Wrong("Its Python packages could not be installed. " + r.stderr.strip()[-300:])
+    lacks = packages(m, env) if HERE else packages(m, env, "--python-platform", MAC, "--target", str(work / "mac"))
+    if lacks:
+        raise plugin.Wrong("Its Python packages could not be installed on a Mac. " + lacks)
+    if not HERE and packages(m, env):
+        raise OnlyMac("Its Python packages only exist for the Mac.")
     python = env / "bin/python"
     base = Path(os.path.realpath(python)).parent.parent
     return [str(python), "-u", str(folder / m["entry"])], [os.path.realpath(env), str(base)]
@@ -80,7 +114,7 @@ def build(source, m, out):
             raise plugin.Wrong(f"It does not start in its locked space. {e}") from None
         file = out / f"{m['id']}-{m['version']}.mcpb"
         pack(source, m, file)
-        return file, [t["name"] for t in found], weigh(source, work / "env")
+        return file, [t["name"] for t in found], weigh(source, work / ("env" if HERE else "mac"))
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -92,6 +126,9 @@ if __name__ == "__main__":
         file, tools, installed = build(out / "source", m, out)
         (out / "result.json").write_text(json.dumps({"file": file.name, "tools": tools, "installed": installed}), "utf-8")
         print(f"{m['id']} {m['version']}: starts locked, {len(tools)} tool(s).")
+    except OnlyMac as e:
+        (out / "mac.txt").write_text(str(e), "utf-8")
+        print(f"It needs a Mac. {e}")
     except plugin.Wrong as e:
         (out / "wrong.txt").write_text(str(e), "utf-8")
         print(e)
