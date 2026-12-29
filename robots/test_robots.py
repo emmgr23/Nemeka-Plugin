@@ -93,8 +93,8 @@ class Jobs(Case):
     def test_they_find_what_the_others_left(self):
         """The first real share failed here: `*ed` finds “looked”, never “built”."""
         text = (ROOT / ".github/workflows/one.yml").read_text("utf-8")
-        left = set(re.findall(r'name: "(\w+)\$\{\{ inputs\.known \}\}"', text))
-        taken = re.search(r'pattern: "\{([\w,]+)\}\$\{\{ inputs\.known \}\}"', text).group(1)
+        left = set(re.findall(r'name: "(\w+)\$\{\{ inputs\.known \}\}\$\{\{ inputs\.issue \}\}"', text))
+        taken = re.search(r'pattern: "\{([\w,]+)\}\$\{\{ inputs\.known \}\}\$\{\{ inputs\.issue \}\}"', text).group(1)
         self.assertEqual(left, set(taken.split(",")))
 
 

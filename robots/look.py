@@ -1,6 +1,6 @@
 """A link was shared: is it a plugin, is it theirs, is anything missing?
 
-Runs nothing of the plugin. Reads the issue from the event file, never from a shell line.
+Runs nothing of the plugin. Reads the issue from GitHub by its number, never from a shell line.
 Writes `out/plugin.json`, and the folder to build in `out/source`.
 """
 
@@ -146,13 +146,13 @@ def look(address, who, community, out, known=None):
 if __name__ == "__main__":
     out = Path("out")
     out.mkdir(exist_ok=True)
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text("utf-8")) if len(sys.argv) < 2 else None
+    known, number = os.environ.get("KNOWN"), os.environ.get("ISSUE")
     try:
-        if event:
-            issue = event["issue"]
+        if number:
+            issue = ask(f"/repos/{os.environ['GITHUB_REPOSITORY']}/issues/{int(number)}")
             m = look(field(issue["body"], "Your project"), issue["user"]["login"], "community", out)
         else:  # A new version of a plugin that is already here (nightly).
-            kept = json.loads((Path("community") / f"{sys.argv[1]}.json").read_text("utf-8"))
+            kept = json.loads((Path("community") / f"{known}.json").read_text("utf-8"))
             m = look(kept["address"], kept["by"], "community", out, known=kept)
         print(f"{m['id']} {m['version']}: read.")
     except plugin.Wrong as e:
