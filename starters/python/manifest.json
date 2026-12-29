@@ -1,0 +1,23 @@
+{
+  "manifest_version": "0.4",
+  "name": "my-plugin",
+  "display_name": "My plugin",
+  "version": "0.1.0",
+  "description": "A list you and Nemeka keep together.",
+  "author": { "name": "Me" },
+  "license": "MIT",
+  "server": {
+    "type": "uv",
+    "entry_point": "server/main.py",
+    "mcp_config": { "command": "uv", "args": ["run", "--directory", "${__dirname}", "server/main.py"] }
+  },
+  "_meta": {
+    "dev.emmgr.nemeka": {
+      "format": 1,
+      "kind": "panel",
+      "page": { "file": "ui/index.html" },
+      "instructions": "SKILL.md",
+      "permissions": {}
+    }
+  }
+}
