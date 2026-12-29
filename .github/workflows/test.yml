@@ -2,19 +2,23 @@ name: Tests
 on:
   push:
     branches: [main]
-    # Not for a plugin that enters the store: the Macs of GitHub are few, they are for the plugins people share.
+    # Not for a plugin that enters the store.
     paths: ["robots/**", "schema/**", "starters/**", "LICENSE", ".github/workflows/**"]
   pull_request:
+  workflow_dispatch:   # by hand, also on a Mac, in the real cage
 permissions: { contents: read }
 concurrency: { group: "tests-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   robots:
-    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, macos-26] } }
+    strategy:
+      fail-fast: false
+      matrix: { os: "${{ fromJSON(github.event_name == 'workflow_dispatch' && '[\"ubuntu-latest\",\"macos-26\"]' || '[\"ubuntu-latest\"]') }}" }
     runs-on: "${{ matrix.os }}"
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2, it has no short name
-      # On the Mac, the plugins of these tests start in the real cage.
+      - if: runner.os == 'Linux'
+        run: sh robots/linux.sh
       - run: python3 -m unittest robots/test_robots.py

@@ -93,9 +93,19 @@ class Jobs(Case):
     def test_they_find_what_the_others_left(self):
         """The first real share failed here: `*ed` finds “looked”, never “built”."""
         text = (ROOT / ".github/workflows/one.yml").read_text("utf-8")
-        left = set(re.findall(r'name: "(\w+)\$\{\{ inputs\.known \}\}\$\{\{ inputs\.issue \}\}"', text))
-        taken = re.search(r'pattern: "\{([\w,]+)\}\$\{\{ inputs\.known \}\}\$\{\{ inputs\.issue \}\}"', text).group(1)
+        left = set(re.findall(r'name: "(\w+)\$\{\{ inputs\.known \}\}"', text))
+        taken = re.search(r'pattern: "\{([\w,]+)\}\$\{\{ inputs\.known \}\}"', text).group(1)
         self.assertEqual(left, set(taken.split(",")))
+
+    def test_a_mac_only_when_nothing_else_can(self):
+        """GitHub lends few Macs and gives up after a quarter of an hour: nothing usual may wait for one."""
+        for p in (ROOT / ".github/workflows").glob("*.yml"):
+            for n, line in enumerate(p.read_text("utf-8").splitlines()):
+                if "macos" in line and p.name != "one.yml":
+                    self.assertIn("workflow_dispatch", line, p.name)
+        one = (ROOT / ".github/workflows/one.yml").read_text("utf-8")
+        self.assertEqual(one.count("macos"), 1)
+        self.assertIn("if: needs.build.outputs.mac == 'yes'\n    runs-on: macos-26", one)
 
 
 class FromEndToEnd(Case):
@@ -134,6 +144,39 @@ class FromEndToEnd(Case):
         with self.assertRaises(plugin.Wrong) as e:
             build.build(s, m, self.t / "out")
         self.assertIn("something_absent", str(e.exception))
+
+    def test_the_doors_are_closed(self):
+        for line, name in (("open('/' + 'tmp/x', 'w')", "write"), ("import socket; socket.create_connection(('1.1.1.1', 53), 3)", "network"),
+                           (f"open({str(self.t / 'secret')!r})", "home")):
+            with self.subTest(name):
+                shutil.rmtree(self.t / "source", ignore_errors=True)
+                (self.t / "secret").write_text("x")
+                s = self.starter()
+                p = s / "server/main.py"
+                p.write_text(line + "\n" + p.read_text())
+                with self.assertRaises(plugin.Wrong):
+                    build.build(s, plugin.folder(s), self.t / "out")
+
+    def test_a_program_in_rust(self):
+        s = self.t / "source"
+        shutil.copytree(ROOT / "starters/rust", s)
+        m = plugin.folder(s)
+        file, tools, installed = build.build(s, m, self.t / "out")
+        self.assertTrue(tools)
+        with zipfile.ZipFile(file) as z:
+            head = z.read(m["entry"])[:8]
+        self.assertEqual(head, bytes.fromhex("cffaedfe0c000001"), "a program for the Mac, whatever built it")
+
+    @unittest.skipIf(build.HERE, "a Mac can")
+    def test_what_linux_cannot_do_waits_for_a_mac(self):
+        s = self.starter()
+        m = plugin.folder(s)
+        m["requirements"] = ["pyobjc-core==12.2"]
+        with self.assertRaises(build.OnlyMac):
+            build.build(s, m, self.t / "out")
+        m["requirements"] = ["pyobjc-core==0.0.0"]
+        with self.assertRaises(plugin.Wrong):
+            build.build(s, m, self.t / "out")
 
     def test_one_that_prints_says_why(self):
         s = self.starter()
