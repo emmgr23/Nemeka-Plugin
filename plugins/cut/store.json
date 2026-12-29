@@ -20,6 +20,7 @@
  "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/cut-1.0.0/cut-1.0.0.mcpb",
  "sha256": "0b8c30347dedf57af2d1b07ec7d1d9f321fe4604e4d861d3d37d2e42de7e7d35",
  "size": 316947,
+ "installed": 80769024,
  "signature": "6/yWp3Ke8aoaX7j/EuM4SRI2428siFl9/AjVak5HFT2FZKPU0aO1+hU/jHaldttoUCKN8+l8mpGuGKQAHwFmDw==",
  "permissions": {
   "network": "none",
