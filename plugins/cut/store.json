@@ -6,7 +6,7 @@
  "summary": "Cut a video by hand, or by saying what you want. Both work on the same film.",
  "about": [
   "Cut by hand. Split, trim, move, and hear it at once.",
-  "Or say it. “Take out the silences, then keep the first ten seconds.”",
+  "Or say it. “Open film.mp4, take out the silences, and give it back.”",
   "Your videos stay here. They are copied into its folder, never sent."
  ],
  "icon": "plugins/cut/icon.png",
@@ -15,18 +15,18 @@
  ],
  "source": "https://github.com/emmgr23/Nemeka-Plugin/tree/main/plugins/cut",
  "license": "MIT",
- "version": "1.0.0",
+ "version": "1.1.0",
  "nemeka": null,
- "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/cut-1.0.0/cut-1.0.0.mcpb",
- "sha256": "0b8c30347dedf57af2d1b07ec7d1d9f321fe4604e4d861d3d37d2e42de7e7d35",
- "size": 316947,
+ "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/cut-1.1.0/cut-1.1.0.mcpb",
+ "sha256": "bd552c70aecee14e8b68e230de2b21082301dc852129a5f7ca10058241334c4c",
+ "size": 317927,
  "installed": 80769024,
- "signature": "6/yWp3Ke8aoaX7j/EuM4SRI2428siFl9/AjVak5HFT2FZKPU0aO1+hU/jHaldttoUCKN8+l8mpGuGKQAHwFmDw==",
+ "signature": "cvJ6hu89+nS8mI0nr1vfD3zyLZOJMB+gwKyebsddtBXrYDHmOXsYDSdzN0wYA3RRy0XRa9/+3mJ8x75a/pi/Aw==",
  "permissions": {
   "network": "none",
   "ports": [],
   "sites": [],
-  "files": "chosen",
+  "files": "conversation",
   "usb": false,
   "background": false,
   "why": {

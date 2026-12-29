@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "cut",
   "display_name": "Cut",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Cut a video by hand, or by saying what you want. Both work on the same film.",
   "author": { "name": "Nemeka" },
   "license": "MIT",
@@ -21,10 +21,10 @@
       "instructions": "SKILL.md",
       "about": [
         "Cut by hand. Split, trim, move, and hear it at once.",
-        "Or say it. “Take out the silences, then keep the first ten seconds.”",
+        "Or say it. “Open film.mp4, take out the silences, and give it back.”",
         "Your videos stay here. They are copied into its folder, never sent."
       ],
-      "permissions": { "files": { "scope": "chosen", "why": "To open your videos and give the film back" } }
+      "permissions": { "files": { "scope": "conversation", "why": "To open your videos and give the film back" } }
     }
   }
 }

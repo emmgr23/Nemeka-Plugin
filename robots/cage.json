@@ -25,5 +25,12 @@
     "/usr/bin/pbpaste",
     "/usr/bin/tccutil",
     "/usr/bin/defaults"
+  ],
+  "alone": [
+    "(deny process-info*)",
+    "(allow process-info* (target self))",
+    "(allow process-info* (target same-sandbox))",
+    "(deny sysctl-read (sysctl-name-prefix \"kern.proc\"))",
+    "(deny iokit-get-properties (iokit-property \"IOPlatformSerialNumber\") (iokit-property \"IOPlatformUUID\"))"
   ]
 }

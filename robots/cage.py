@@ -34,7 +34,7 @@ def profile(code, data, tools, conversations, runtime, permissions, relay, home)
              "(allow mach-lookup " + many("global-name", LISTS["services"]) + ")",
              "(deny mach-register)", "(deny appleevent-send)", "(deny job-creation)",
              "(deny process-exec " + many("literal", LISTS["closed"]) + ")",
-             "(deny signal)", "(allow signal (target same-sandbox))"]
+             "(deny signal)", "(allow signal (target same-sandbox))"] + LISTS["alone"]
     if not permissions["usb"]:
         lines.append("(deny iokit-open)")
     lines.append("(deny network*)")

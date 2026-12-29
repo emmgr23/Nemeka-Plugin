@@ -302,7 +302,7 @@ $('export').onclick = async () => {
   making = true; $('export').disabled = true; $('export').textContent = '0 %';
   const timer = setInterval(async () => { const p = await call('progress').catch(() => null); if (making && p && !p.done && p.percent !== undefined) $('export').textContent = `${p.percent} %`; }, 700);
   try {
-    let r = await call('export', { name: film.film });
+    let r = await call('export', { name: film.film, here: false });
     while (!r.done) { await new Promise((ok) => setTimeout(ok, 800)); r = await call('progress'); }
     clearInterval(timer);
     const kept = await save(r.file, r.file.split('/').pop());
@@ -328,7 +328,7 @@ onTool(async ({ tool, failed }) => {
   if (failed || ['film', 'look', 'progress', 'strip', 'films'].includes(tool)) return;
   const was = playing; if (was) stop();
   const did = { split: 'Nemeka cut the film', cut_out: 'Nemeka took a passage out', remove: 'Nemeka took a piece out', move: 'Nemeka moved a piece', trim: 'Nemeka trimmed a piece',
-    cut_silences: 'Nemeka took the silences out', volume: 'Nemeka changed the sound', undo: 'Nemeka undid the last change', redo: 'Nemeka did it again', export: 'The film is ready' }[tool];
+    cut_silences: 'Nemeka took the silences out', volume: 'Nemeka changed the sound', undo: 'Nemeka undid the last change', redo: 'Nemeka did it again', export: 'The film is ready', open_video: 'Nemeka opened a video' }[tool];
   take({ ...await call('film'), did }, { ai: true });
 });
 
