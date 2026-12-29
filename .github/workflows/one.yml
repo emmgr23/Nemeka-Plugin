@@ -1,0 +1,80 @@
+# One plugin, from its public code to the store. Three jobs, so that the one that runs the plugin holds
+# no key, and the one that writes in the store runs nothing of it.
+name: One plugin
+on:
+  workflow_call:
+    inputs:
+      known: { type: string, default: "" }   # a new version of this one
+      issue: { type: string, default: "" }   # or the link someone shared
+    outputs:
+      kept: { value: "${{ jobs.keep.outputs.kept }}" }
+permissions: {}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - run: python3 robots/look.py ${KNOWN:+"$KNOWN"}
+        env: { GH_TOKEN: "${{ github.token }}", KNOWN: "${{ inputs.known }}" }
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "looked${{ inputs.known }}", path: out, retention-days: 3 }
+
+  build:
+    needs: look
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@v10
+        with: { enable-cache: false }
+      - uses: actions/download-artifact@v8
+        with: { name: "looked${{ inputs.known }}", path: out }
+      - run: python3 robots/build.py
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: "built${{ inputs.known }}"
+          path: |
+            out/*.mcpb
+            out/*.json
+            out/wrong.txt
+          retention-days: 3
+
+  keep:
+    needs: [look, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write, issues: write }
+    outputs: { kept: "${{ steps.keep.outputs.kept }}" }
+    env: { GH_TOKEN: "${{ github.token }}", ISSUE: "${{ inputs.issue }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: "*ed${{ inputs.known }}", path: got }
+      - id: keep
+        run: |
+          mkdir -p out
+          cp got/looked*/*.* out/ 2>/dev/null || true
+          cp got/built*/* out/ 2>/dev/null || true
+          if [ ! -f out/result.json ] || ! python3 robots/keep.py > said.md; then
+            { printf 'Not in the store yet.\n\n'; cat out/wrong.txt 2>/dev/null || echo 'The robot had a problem of its own. Edit this issue to try again.'; printf '\n\nCorrect it, push, then edit this issue: the robot looks again.\n'; } > said.md
+            exit 0
+          fi
+          TAG=$(cat out/tag.txt)
+          gh release create "$TAG" "out/$TAG.mcpb" --title "$TAG" --notes "Built by the robot from public code." || gh release upload "$TAG" "out/$TAG.mcpb" --clobber
+          git config user.name "nemeka-robot"; git config user.email "robot@users.noreply.github.com"
+          git add community icons pictures 2>/dev/null || git add community icons
+          git commit -m "$TAG" || true
+          for n in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          echo "kept=yes" >> "$GITHUB_OUTPUT"
+      - if: env.ISSUE != ''
+        run: |
+          gh issue comment "$ISSUE" --body-file said.md
+          if [ "${{ steps.keep.outputs.kept }}" = yes ]; then gh issue close "$ISSUE" --reason completed; fi

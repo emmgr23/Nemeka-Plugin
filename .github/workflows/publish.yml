@@ -1,0 +1,22 @@
+# Makes store.json, the one file Nemeka reads, and puts it online.
+name: Publish
+on:
+  workflow_call:
+  workflow_dispatch:
+  push: { branches: [main], paths: ["plugins/**", "withdrawn.json", "robots/store.py"] }
+permissions: {}
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages }
+    concurrency: { group: pages }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, persist-credentials: false }
+      - run: python3 robots/store.py --count
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - uses: actions/deploy-pages@v5

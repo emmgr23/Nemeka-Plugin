@@ -1,0 +1,29 @@
+name: Report
+on:
+  issues: { types: [opened, labeled] }
+permissions: {}
+concurrency: { group: report }
+jobs:
+  report:
+    if: contains(github.event.issue.labels.*.name, 'report')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write, issues: write }
+    outputs: { changed: "${{ steps.read.outputs.changed }}" }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        run: |
+          python3 robots/report.py
+          if [ -s changed.txt ]; then
+            git config user.name "nemeka-robot"; git config user.email "robot@users.noreply.github.com"
+            git add withdrawn.json && git commit -m "Report: $(cat changed.txt)" && git pull --rebase && git push
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -s said.txt ]; then gh issue comment "${{ github.event.issue.number }}" --body-file said.txt; fi
+  publish:
+    needs: report
+    if: needs.report.outputs.changed == 'yes'
+    uses: ./.github/workflows/publish.yml
+    permissions: { contents: read, pages: write, id-token: write }

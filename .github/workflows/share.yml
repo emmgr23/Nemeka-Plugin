@@ -1,0 +1,16 @@
+name: Share
+on:
+  issues: { types: [opened, edited, reopened] }
+permissions: {}
+concurrency: { group: "share-${{ github.event.issue.number }}", cancel-in-progress: true }
+jobs:
+  one:
+    if: contains(github.event.issue.labels.*.name, 'share')
+    uses: ./.github/workflows/one.yml
+    permissions: { contents: write, issues: write }
+    with: { issue: "${{ github.event.issue.number }}" }
+  publish:
+    needs: one
+    if: needs.one.outputs.kept == 'yes'
+    uses: ./.github/workflows/publish.yml
+    permissions: { contents: read, pages: write, id-token: write }

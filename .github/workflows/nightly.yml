@@ -1,0 +1,27 @@
+name: New versions
+on:
+  schedule: [{ cron: "17 3 * * *" }]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs: { ids: "${{ steps.news.outputs.ids }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - id: news
+        run: echo "ids=$(python3 robots/nightly.py)" >> "$GITHUB_OUTPUT"
+  each:
+    needs: news
+    if: needs.news.outputs.ids != '[]'
+    strategy: { fail-fast: false, max-parallel: 1, matrix: { id: "${{ fromJSON(needs.news.outputs.ids) }}" } }
+    uses: ./.github/workflows/one.yml
+    permissions: { contents: write, issues: write }
+    with: { known: "${{ matrix.id }}" }
+  publish:
+    needs: [news, each]
+    if: always() && needs.news.result == 'success'
+    uses: ./.github/workflows/publish.yml
+    permissions: { contents: read, pages: write, id-token: write }
