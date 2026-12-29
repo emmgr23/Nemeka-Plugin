@@ -72,6 +72,12 @@ def board(pictures, row):
     return out
 
 
+def colours(pictures):
+    """The average colour of each picture, "#rrggbb": a model that sees no picture still knows where something changes."""
+    out, _ = run("-f", "image2pipe", "-c:v", "mjpeg", "-i", "-", "-vf", "scale=1:1:flags=area,format=rgb24", "-f", "rawvideo", "-", seconds=60, fed=b"".join(pictures))
+    return ["#" + out[i:i + 3].hex() for i in range(0, len(out) - 2, 3)]
+
+
 def strip(path, to, info, height=54, most=240):
     """One wide picture made of small ones, and the shape of the sound. Made once, kept beside the video."""
     to = Path(to)

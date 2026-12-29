@@ -4,13 +4,14 @@ import base64
 import json
 import os
 import re
+import shutil
 import time
 from pathlib import Path
 from threading import RLock, Thread
 
 import film as pieces
 import video
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ImageContent, TextContent, ToolAnnotations
 
@@ -23,7 +24,8 @@ ONE = RLock()
 LOOKS = ToolAnnotations(readOnlyHint=True)
 BOARD, ROW = 20, 5
 PAGE = {"ui": {"visibility": ["app"]}}
-making = {"part": None, "file": None, "why": None}
+making = {"part": None, "file": None, "why": None, "saved": None}
+FILM = {".mp4", ".mov", ".m4v", ".webm", ".mkv"}
 
 
 # The film is one file. Undo is a list of what it was.
@@ -64,7 +66,7 @@ def change(what, did):
     with ONE:
         f = load()
         if not f["clips"]:
-            raise ToolError("There is no video yet. The person opens one with the button on the page.")
+            raise ToolError("There is no video yet. Open one of the conversation with open_video, or the person opens one with the button on the page.")
         try:
             clips = what(f)
         except (pieces.Wrong, video.Broken) as e:
@@ -95,15 +97,16 @@ def look(time: float | None = None, until: float | None = None) -> list[TextCont
     try:
         if time is not None and until is None:
             n, data = one(time)
-            said = f"The film at {clock(time)}, piece {n}."
+            said = f"The film at {clock(time)}, piece {n}. Average colour {video.colours([data])[0]}."
         else:
             whole = pieces.length(f["clips"])
             begin, finish = sorted((min(max(0.0, time or 0.0), whole), min(max(0.0, whole if until is None else until), whole)))
             times = [begin + (finish - begin) * (k + 0.5) / BOARD for k in range(BOARD)]
             seen = [one(t, height=144, width=256) for t in times]
             data = video.board([d for _, d in seen], ROW)
-            rows = [", ".join(f"{clock(times[k])} (piece {seen[k][0]})" for k in range(r, r + ROW)) for r in range(0, BOARD, ROW)]
-            said = f"The film from {clock(begin)} to {clock(finish)}, {ROW} pictures in a row, from left to right:\n" + "\n".join(f"Row {n}: {r}" for n, r in enumerate(rows, 1))
+            colour = video.colours([d for _, d in seen])
+            rows = [", ".join(f"{clock(times[k])} (piece {seen[k][0]}, {colour[k]})" for k in range(r, r + ROW)) for r in range(0, BOARD, ROW)]
+            said = f"The film from {clock(begin)} to {clock(finish)}, {ROW} pictures in a row, from left to right, each with its average colour:\n" + "\n".join(f"Row {n}: {r}" for n, r in enumerate(rows, 1))
     except (pieces.Wrong, video.Broken) as e:
         raise ToolError(str(e)) from None
     return [TextContent(type="text", text=said), ImageContent(type="image", data=base64.b64encode(data).decode(), mimeType="image/jpeg")]
@@ -191,7 +194,22 @@ def redo() -> dict:
     return back("after", "before", "Done again")
 
 
-def render(f, to):
+def beside(ctx):
+    """The folder of the conversation that asks, when there is one."""
+    said = (ctx.request_context.meta or {}).get("dev.emmgr.nemeka/folder")
+    folder = Path(said).resolve() if said else None
+    return folder if folder and folder.is_dir() else None
+
+
+def free(folder, name):
+    """A name nobody has in this folder: nothing is ever written over."""
+    to, n = folder / name, 2
+    while to.exists():
+        to, n = folder / f"{Path(name).stem} ({n}){Path(name).suffix}", n + 1
+    return to
+
+
+def render(f, to, folder):
     first = f["videos"][f["clips"][0]["video"]]
     # The size of the first video, even numbers only, never above 4K.
     k = min(1.0, 3840 / max(first["width"], first["height"]))
@@ -200,22 +218,25 @@ def render(f, to):
         half = to.with_suffix(".part.mp4")
         video.make(f["clips"], f["videos"], size, first["fps"], half, lambda part: making.update(part=part))
         half.replace(to)
-        making.update(part=None, file=f"out/{to.name}")
+        given = free(folder, to.name) if folder else None
+        if given:
+            shutil.copy(to, given)
+        making.update(part=None, file=f"out/{to.name}", saved=given and given.name)
     except Exception as e:  # Said to whoever asks how far it is.
         making.update(part=None, why=str(e))
 
 
 @app.tool()
-def export(name: str = "") -> dict:
-    """Make the film into an MP4 file. Only when the person asks for it: they then save it from the page."""
+def export(ctx: Context, name: str = "", here: bool = True) -> dict:
+    """Make the film into an MP4 file, in the folder of the conversation. Only when the person asks for it."""
     f = load()
     if not f["clips"]:
         raise ToolError("There is no film to export yet.")
     if making["part"] is not None:
         raise ToolError("A film is already being made.")
     clean = re.sub(r"[^\w .-]", "", name or f["name"]).strip(" .") or "film"
-    making.update(part=0.0, file=None, why=None)
-    Thread(target=render, args=(f, OUT / f"{clean.removesuffix('.mp4')}.mp4"), daemon=True).start()
+    making.update(part=0.0, file=None, why=None, saved=None)
+    Thread(target=render, args=(f, OUT / f"{clean.removesuffix('.mp4')}.mp4", beside(ctx) if here else None), daemon=True).start()
     for _ in range(80):
         time.sleep(0.5)
         if making["part"] is None:
@@ -230,7 +251,33 @@ def progress() -> dict:
         raise ToolError("The film could not be made. " + making["why"])
     if making["part"] is not None:
         return {"done": False, "percent": round(making["part"] * 100)}
-    return {"done": bool(making["file"]), "file": making["file"], "note": "Ready. The person saves it with the button on the page." if making["file"] else "Nothing is being made."}
+    if not making["file"]:
+        return {"done": False, "file": None, "note": "Nothing is being made."}
+    return {"done": True, "file": making["file"], "saved": making["saved"],
+            "note": f"Ready: {making['saved']} is in the folder of the conversation." if making["saved"] else "Ready. The person saves it with the button on the page."}
+
+
+@app.tool()
+def open_video(name: str, ctx: Context, add: bool = False) -> dict:
+    """Open a video that is in the folder of the conversation, by its name. It starts a new film; with `add`, it goes at the end of the film that is open."""
+    folder = beside(ctx)
+    if not folder:
+        raise ToolError("This conversation has no folder. The person opens the video with the button on the page.")
+    p = (folder / name).resolve()
+    if not p.is_relative_to(folder) or not p.is_file():
+        there = sorted(str(x.relative_to(folder)) for x in folder.rglob("*") if x.suffix.lower() in FILM)[:20]
+        raise ToolError(f"“{name}” is not in the folder of the conversation. " + (f"Videos there: {', '.join(there)}." if there else "There is no video there."))
+    kept = VIDEOS / p.name
+    if not kept.exists() or (kept.stat().st_size, int(kept.stat().st_mtime)) != (p.stat().st_size, int(p.stat().st_mtime)):
+        try:
+            video.read(p)
+        except video.Broken as e:
+            raise ToolError(str(e)) from None
+        kept = free(VIDEOS, p.name)
+        shutil.copy2(p, kept)
+    if not add:
+        (DATA / "last.txt").write_text("", "utf-8")
+    return put(kept)
 
 
 # Only for the page.
@@ -241,6 +288,10 @@ def add_video(path: str) -> dict:
     p = (DATA / path).resolve()
     if not p.is_relative_to(VIDEOS.resolve()) or not p.is_file():
         raise ToolError("This video is not in the folder of Cut.")
+    return put(p)
+
+
+def put(p):
     try:
         info = video.read(p)
     except video.Broken as e:
