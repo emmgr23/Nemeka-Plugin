@@ -59,7 +59,7 @@ In `manifest.json`, under `_meta`, `dev.emmgr.nemeka`, `permissions`. Each one n
 |---|---|---|
 | `sites` | These sites, and nothing else | `{ "list": ["api.open-meteo.com"], "why": "To read the weather" }` |
 | `network` | `devices`: the devices of the home, on these ports. `all`: any site | `{ "scope": "devices", "ports": [80], "why": "To talk to your lamp" }` |
-| `files` | `chosen`: the files the person picks. `conversation`: the folder of the conversation | `{ "scope": "chosen", "why": "To open your videos" }` |
+| `files` | `chosen`: the files the person picks on its page. `conversation`: those, and the folder of the conversation it is in | `{ "scope": "chosen", "why": "To open your videos" }` |
 | `usb` | The boards plugged into the Mac | `{ "why": "To talk to your board" }` |
 | `ai` | The person's own model, up to this much a day, in dollars | `{ "daily": 0.5, "why": "To write the summaries" }` |
 | `background` | It keeps running when nobody uses it | `{ "why": "To ring at the right time" }` |
@@ -85,7 +85,7 @@ It is plain HTML, CSS and JavaScript, served from the plugin's folder. It has no
 | `onTool(({ tool, text }) => …)` | Nemeka just used a tool: redraw |
 | `showing('3 cards, the second is open')` | Tells Nemeka what is on the page, so “this one” means something |
 | `say('Explain this card')` | Puts a sentence in the message field. The person sends it |
-| `pick(['mp4', 'mov'])` | The person chooses files, they arrive in the plugin's folder. Needs `files: chosen` |
+| `pick(['mp4', 'mov'])` | The person chooses files, they arrive in the plugin's folder. Needs the permission `files` |
 | `save('out.mp4', 'My film.mp4')` | Gives a file back, where the person wants it |
 | `open('https://…')` | Opens a site in the browser, after asking |
 
