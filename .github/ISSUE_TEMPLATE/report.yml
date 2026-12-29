@@ -1,0 +1,30 @@
+name: Report a plugin
+description: It does something it should not, or it does not work.
+title: "Report: "
+labels: [report]
+body:
+  - type: input
+    id: plugin
+    attributes:
+      label: Which plugin
+      placeholder: lea-dupont.flash-cards
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong
+      options:
+        - It does something it does not say
+        - It asks me or the AI for something strange
+        - It copies someone else's work
+        - It is against the law
+        - It does not work
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true

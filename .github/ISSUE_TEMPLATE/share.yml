@@ -1,0 +1,20 @@
+name: Share a plugin
+description: Give the link of your project. A robot does the rest.
+title: "Share: "
+labels: [share]
+body:
+  - type: input
+    id: repository
+    attributes:
+      label: Your project
+      description: Public, and yours. Add /tree/main/folder when the plugin is in a folder.
+      placeholder: https://github.com/lea-dupont/flash-cards
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Yours
+      options:
+        - label: It is mine to share, and it follows RULES.md.
+          required: true
