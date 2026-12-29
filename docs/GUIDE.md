@@ -106,6 +106,8 @@ In Nemeka: Abilities, Plugins, Create, Bring yours, and choose the folder. Chang
 1. Put the folder in a public GitHub repository, with a free licence, a README and an icon.
 2. In Nemeka: Plugins, Share yours. Paste the link. Nemeka tells you first if something is missing.
 
-A robot builds it from your public code, starts it in a locked space and checks it. When everything passes, it is in the store for everyone. When something is missing, it says what. It takes a few minutes, sometimes more than an hour when GitHub has no Mac free: the robot tries again by itself.
+A robot builds it from your public code, starts it in a locked space and checks it. When everything passes, it is in the store for everyone. When something is missing, it says what. It takes a few minutes.
+
+The robot runs on Linux: it builds your plugin for the Mac, and starts a twin of it there. So do the things only a Mac can do when a tool is called, not when the plugin starts. A plugin that cannot be built without a Mac waits for one, and that can take longer.
 
 To publish a new version, change `version` in `manifest.json` and push. The robot looks every night.
