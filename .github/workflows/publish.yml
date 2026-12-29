@@ -3,7 +3,7 @@ name: Publish
 on:
   workflow_call:
   workflow_dispatch:
-  push: { branches: [main], paths: ["plugins/**", "withdrawn.json", "robots/store.py"] }
+  push: { branches: [main], paths: ["plugins/**", "community/**", "withdrawn.json", "robots/store.py", ".github/workflows/publish.yml"] }
 permissions: {}
 jobs:
   store:
