@@ -1,0 +1,34 @@
+{
+ "id": "emmgr23.share-test",
+ "name": "Share test",
+ "by": "emmgr23",
+ "official": false,
+ "summary": "A trial of the robot that lists plugins. It leaves the store in a few minutes.",
+ "about": [
+  "A small list. Nemeka reads it and adds lines to it."
+ ],
+ "icon": "icons/emmgr23.share-test.png",
+ "pictures": [],
+ "source": "https://github.com/emmgr23/Nemeka-Plugin/tree/share-test/trial",
+ "address": "https://github.com/emmgr23/Nemeka-Plugin/tree/share-test/trial",
+ "commit": "874c1b349500ed1cfa507374902af76f8ef01918",
+ "license": "MIT",
+ "version": "0.1.0",
+ "nemeka": null,
+ "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/emmgr23.share-test-0.1.0/emmgr23.share-test-0.1.0.mcpb",
+ "sha256": "cc27ad55140cc8ef050c9461ccedeca55d52e0423fdc9357d6e0feb6944530d0",
+ "size": 12141,
+ "installed": 27396859,
+ "permissions": {
+  "network": "none",
+  "ports": [],
+  "sites": [],
+  "files": "own",
+  "usb": false,
+  "background": false,
+  "why": {}
+ },
+ "devices": [],
+ "first": "2026-12-29",
+ "published": "2026-12-29"
+}
