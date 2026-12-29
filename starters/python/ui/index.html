@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>My plugin</title>
+<link rel="stylesheet" href="/nemeka/kit.css">
+
+<h1>My list</h1>
+<p class="quiet">Write a line, or ask Nemeka to.</p>
+<form class="row">
+  <input class="grow" id="text" placeholder="One more line" aria-label="One more line" autocomplete="off">
+  <button class="main">Add</button>
+</form>
+<div class="list" id="list"></div>
+
+<script type="module">
+  import { call, onTool, showing } from '/nemeka/kit.js';
+
+  const list = document.querySelector('#list'), text = document.querySelector('#text');
+
+  function show(lines) {
+    list.replaceChildren(...lines.map((line, i) => {
+      const row = document.createElement('div'), what = document.createElement('span'), out = document.createElement('button');
+      row.className = 'row'; what.className = 'grow'; what.textContent = line;
+      out.className = 'stop'; out.textContent = 'Remove'; out.onclick = async () => show(await call('remove', { number: i + 1 }));
+      row.append(what, out);
+      return row;
+    }));
+    // What Nemeka knows about this page.
+    showing(lines.length ? `A list of ${lines.length}: ${lines.join('; ')}` : 'An empty list.');
+  }
+
+  document.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    if (!text.value.trim()) return;
+    show(await call('add', { text: text.value }));
+    text.value = '';
+  };
+
+  // Nemeka used a tool: the page follows.
+  onTool(async () => show(await call('items')));
+  show(await call('items'));
+</script>
+</html>
