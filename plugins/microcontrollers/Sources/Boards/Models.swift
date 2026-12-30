@@ -281,6 +281,19 @@ nonisolated enum McuBuildOutput {
         return picked.joined(separator: "\n")
     }
 
+    /// For the page: what the compiler reproaches, by line, else the last words of the program.
+    static func why(_ output: String) -> String {
+        let found = output.components(separatedBy: .newlines).compactMap { line -> String? in
+            guard let r = line.range(of: "error: ") else { return nil }
+            let said = String(line[r.upperBound...]), place = line[..<r.lowerBound].split(separator: ":").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard let at = place.firstIndex(where: { Int($0) != nil }), at > 0 else { return said }
+            let file = (place[at - 1] as NSString).lastPathComponent
+            return file.hasSuffix(".ino") ? "Line \(place[at]): \(said)" : "\(file), line \(place[at]): \(said)"
+        }
+        guard !found.isEmpty else { return McuToolchain.lastLines(output) }
+        return found.prefix(3).joined(separator: "  ·  ") + (found.count > 3 ? "  ·  and \(found.count - 3) more" : "")
+    }
+
     static func sketchName(_ raw: String) -> String {
         let mapped = raw.unicodeScalars.map { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "-") ? Character($0) : "_" }
         var s = String(mapped)
