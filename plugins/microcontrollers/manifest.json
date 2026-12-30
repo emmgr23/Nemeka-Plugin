@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "microcontrollers",
   "display_name": "Microcontrollers",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ESP32, Arduino and Pico boards over USB. Nemeka writes the program, builds it, sends it and reads what the board says.",
   "author": { "name": "Nemeka" },
   "license": "MIT",
