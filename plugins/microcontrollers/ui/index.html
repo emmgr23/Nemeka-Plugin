@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Microcontrollers</title>
+<link rel="stylesheet" href="/nemeka/kit.css">
+<link rel="stylesheet" href="boards.css">
+
+<svg style="display:none">
+  <symbol id="i-chip" viewBox="0 0 20 20"><rect x="5.5" y="5.5" width="9" height="9" rx="1.8"/><path d="M8 5.500V3M12 5.500V3M8 17v-2.500M12 17v-2.500M5.5 8H3M5.5 12H3M17 8h-2.500M17 12h-2.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="m6.5 8.5 3.5 3.5 3.5-3.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 20 20"><path d="M2.8 10s2.7-4.8 7.2-4.800S17.2 10 17.2 10s-2.7 4.8-7.2 4.800S2.8 10 2.8 10z"/><circle cx="10" cy="10" r="2.1"/></symbol>
+  <symbol id="i-hidden" viewBox="0 0 20 20"><path d="M4.3 7.400C3.3 8.6 2.8 10 2.8 10s2.7 4.8 7.2 4.800c1 0 2-.2 2.8-.6M8.2 5.400c.6-.1 1.2-.2 1.8-.2 4.5 0 7.2 4.8 7.2 4.800s-.6 1.1-1.7 2.300M3.5 3.500l13 13"/></symbol>
+  <symbol id="i-plot" viewBox="0 0 20 20"><path d="M3.5 3.500v13h13M6.5 12.500l3-4 2.5 2.3 4-5.3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="9.5" rx="1.8"/><path d="M13 7V5.300A1.8 1.8 0 0 0 11.2 3.500H5.800A1.8 1.8 0 0 0 4 5.300v6a1.8 1.8 0 0 0 1.8 1.800H7"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 20 20"><path d="M4.5 6h11M8 6V4.300h4V6M6 6l.7 9.700h6.600L14 6"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 20 20"><path d="M15.7 10a5.7 5.7 0 1 1-1.8-4.200M15.9 3.600v3.100h-3.1"/></symbol>
+  <symbol id="i-cable" viewBox="0 0 24 24"><path d="M9 3.500v4M15 3.500v4M6.5 7.500h11V11a5.5 5.5 0 0 1-11 0zM12 16.500v4"/></symbol>
+  <symbol id="i-find" viewBox="0 0 20 20"><circle cx="9" cy="9" r="4.8"/><path d="m12.6 12.6 3.6 3.6"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="11" rx="4"/><path d="M9.5 8a2.5 2.5 0 0 1 5 0M8 12H4.500M19.5 12H16M8 16l-3 2M16 16l3 2M8 9.5 5.5 7M16 9.5 18.5 7M12 8v11"/></symbol>
+  <symbol id="i-check" viewBox="0 0 20 20"><path d="m5 10.5 3.3 3.300L15 7"/></symbol>
+</svg>
+
+<header>
+  <button id="which" aria-haspopup="menu" title="Another board"><i class="dot"></i><b></b><span></span><svg><use href="#i-down"/></svg></button>
+  <nav role="tablist">
+    <button role="tab" data-tab="monitor">Monitor</button>
+    <button role="tab" data-tab="board">Board</button>
+    <button role="tab" data-tab="debugger">Debugger</button>
+    <button role="tab" data-tab="projects">Projects</button>
+    <button role="tab" data-tab="library">Library</button>
+  </nav>
+</header>
+<div id="work" role="status" hidden><i class="turn"></i><b></b><span></span></div>
+<div id="said" role="status" hidden><p></p><button class="stop" aria-label="Close">Close</button></div>
+
+<main></main>
+<div id="menu" popover></div>
+<script type="module" src="boards.js"></script>
+</html>
