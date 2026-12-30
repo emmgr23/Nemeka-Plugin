@@ -57,6 +57,7 @@ All of this is in the messages of MCP. Nothing to install.
 
 - `NEMEKA_DATA` is its folder, the only one it can write in. The program starts there. It survives updates, and stays when the plugin is removed.
 - `NEMEKA_TOOLS` holds the big programs declared in `downloads`.
+- A file from elsewhere on the Mac, that the person attached or named, comes in by itself: the argument of your tool becomes `files/<name>`, inside `NEMEKA_DATA`. It needs the permission `files`.
 - The rest of the Mac does not exist: no home folder, no keys, no other app, no `open`, no `osascript`, no clipboard, no screen.
 - No network unless the manifest asks. When it does, it goes through a relay: `HTTP_PROXY` and `HTTPS_PROXY` are already set, and `httpx`, `requests` and `urllib` follow them by themselves. To open a socket yourself, ask the relay (`NEMEKA_RELAY`) with `CONNECT host:port`.
 
@@ -70,14 +71,18 @@ In `manifest.json`, under `_meta`, `dev.emmgr.nemeka`, `permissions`. Each one n
 | `network` | `devices`: the devices of the home, on these ports. `all`: any site | `{ "scope": "devices", "ports": [80], "why": "To talk to your lamp" }` |
 | `files` | `chosen`: the files the person picks on its page. `conversation`: those, and the folder of the conversation it is in | `{ "scope": "chosen", "why": "To open your videos" }` |
 | `usb` | The boards plugged into the Mac (their serial ports) | `{ "why": "To talk to your board" }` |
+| `media` | The graphics chip (Metal), and what reads and writes videos and sounds (AVFoundation). Never the microphone nor the camera | `{ "why": "To show and write your videos" }` |
+| `speech` | The dictation the person chose, to write what is said in a sound of the plugin's folder | `{ "why": "To write the subtitles" }` |
 | `ai` | The person's own model, up to this much a day, in dollars | `{ "daily": 0.5, "why": "To write the summaries" }` |
 | `background` | It keeps running when nobody uses it | `{ "why": "To ring at the right time" }` |
+
+To write what is said: during a call, send the request `dev.emmgr.nemeka/transcribe` with `{ "path": "talk.wav" }` (a file of `NEMEKA_DATA`; WAV, 16 kHz, one channel is read by every engine). It answers `{ "text", "segments": [{ "start", "end", "text" }] }`; some engines give no times, and `segments` is empty.
 
 To ask the person's model: `POST {NEMEKA_AI}/chat/completions` with `Authorization: Bearer {NEMEKA_PASS}`, like the OpenAI chat API. No model name to choose, no key to ask for.
 
 ## Its page
 
-`"kind": "panel"` opens it beside the conversation, `"kind": "page"` gives it the whole width. With `"kind": "tools"` there is no page.
+`"kind": "panel"` opens it beside the conversation, `"kind": "page"` gives it the whole width. With `"kind": "tools"` there is no page. `"after": ["make_film"]`, in `page`, opens it by itself when Nemeka uses one of these tools.
 
 It is plain HTML, CSS and JavaScript, served from the plugin's folder. It has no network at all: fonts, scripts and pictures are in the package, and everything it wants goes through the plugin's tools.
 
@@ -92,6 +97,7 @@ It is plain HTML, CSS and JavaScript, served from the plugin's folder. It has no
 |---|---|
 | `await call('add', { text })` | Calls a tool of the plugin, gives back what it returned. Throws if it failed |
 | `onTool(({ tool, text }) => …)` | Nemeka just used a tool: redraw |
+| `onProgress((text) => …)` | A tool says where it is, while it works |
 | `showing('3 cards, the second is open')` | Tells Nemeka what is on the page, so “this one” means something |
 | `say('Explain this card')` | Puts a sentence in the message field. The person sends it |
 | `pick(['mp4', 'mov'])` | The person chooses files, they arrive in the plugin's folder. Needs the permission `files` |
@@ -123,5 +129,7 @@ The robot runs on Linux: it builds your plugin for the Mac, and starts a twin of
 Which devices a plugin is for is said in `devices`, next to `permissions`: `[{ "usb": "303a:*" }]` for a board (its USB maker and product), `[{ "network": "mylamp*" }]` for the start of a name on the network. Plugged in, Nemeka offers your plugin.
 
 The robot builds Python and Rust. The plugins by Nemeka written in Swift use `kit/swift`; it does not build Swift for others yet.
+
+What a plugin is good for is said in `suits`, next to `permissions`: `{ "files": ["mp4"], "words": ["subtitles"] }`. When a message is about it, Nemeka says that your plugin does it.
 
 To publish a new version, change `version` in `manifest.json` and push. The robot looks every night.

@@ -1,0 +1,57 @@
+{
+ "id": "song-splitter",
+ "name": "Song Splitter",
+ "by": "Nemeka",
+ "official": true,
+ "summary": "The voice, the bass, the drums and the rest of a song, each on its own, and its notes as MIDI.",
+ "about": [
+  "Take the voice out, keep only the drums, or lower the bass. Each track has its switch and its volume.",
+  "The notes of the song, one instrument at a time, in a MIDI file for your music app.",
+  "Your songs are never sent anywhere. It needs about 2.1 GB, once."
+ ],
+ "icon": "plugins/song-splitter/icon.png",
+ "pictures": [
+  "plugins/song-splitter/picture.png"
+ ],
+ "source": "https://github.com/emmgr23/Nemeka-Plugin/tree/main/plugins/song-splitter",
+ "license": "MIT",
+ "version": "1.0.0",
+ "nemeka": null,
+ "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/song-splitter-1.0.0/song-splitter-1.0.0.mcpb",
+ "sha256": "8acd9e04f1517714da4619627908b54027a5d1af5df70f61434e076a875fb8d0",
+ "size": 233905,
+ "installed": 1046241280,
+ "signature": "7YkE94kI7gMLOzDR/ol6+AWEcKTeA/cqyAtJQ5eU1fFyO4NjiB9kaTkVva/DejnYfkiqJN1eRpd4quxE3MNKBg==",
+ "permissions": {
+  "network": "none",
+  "ports": [],
+  "sites": [],
+  "files": "conversation",
+  "usb": false,
+  "media": true,
+  "speech": false,
+  "background": false,
+  "why": {
+   "media": "To work on your songs with the graphics chip",
+   "files": "To open your songs and give the tracks back"
+  }
+ },
+ "devices": [],
+ "suits": {
+  "files": [
+   "mp3",
+   "m4a",
+   "wav",
+   "flac",
+   "aif",
+   "aiff"
+  ],
+  "words": [
+   "midi",
+   "stems",
+   "instrumental",
+   "karaoke"
+  ]
+ },
+ "published": "2026-12-30"
+}

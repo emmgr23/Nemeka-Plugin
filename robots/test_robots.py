@@ -44,7 +44,7 @@ class Rules(Case):
                     self.assertIn(c["says"], str(e.exception))
                 else:
                     got = plugin.manifest(json.dumps(c["manifest"]))["permissions"]
-                    wanted = {"network": "none", "ports": [], "sites": [], "files": "own", "usb": False, "background": False} | c["permissions"]
+                    wanted = {"network": "none", "ports": [], "sites": [], "files": "own", "usb": False, "media": False, "speech": False, "background": False} | c["permissions"]
                     self.assertEqual({k: v for k, v in got.items() if k != "why"}, wanted)
 
     def test_the_cage_is_the_one_of_nemeka(self):

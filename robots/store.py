@@ -8,7 +8,7 @@ import urllib.request
 from pathlib import Path
 
 SHOWN = ["id", "name", "by", "official", "summary", "about", "icon", "pictures", "source", "license", "version", "nemeka", "file", "sha256", "size", "installed",
-         "signature", "permissions", "devices", "published"]
+         "signature", "permissions", "devices", "suits", "published"]
 
 
 def downloads(repo="emmgr23/Nemeka-Plugin"):

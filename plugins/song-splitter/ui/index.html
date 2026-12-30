@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Song Splitter</title>
+<link rel="stylesheet" href="/nemeka/kit.css">
+<link rel="stylesheet" href="song.css">
+<header>
+  <select id="songs" aria-label="The song" hidden></select>
+  <span class="grow"></span>
+  <button id="open">Open a song</button>
+</header>
+<main id="song" hidden>
+  <div class="top">
+    <button id="play" aria-label="Play"></button>
+    <div class="grow"><h1 id="label"></h1><span class="quiet" id="facts"></span></div>
+    <output id="clock" class="quiet"></output>
+  </div>
+  <div id="lanes"></div>
+  <section id="midi" hidden>
+    <div class="row"><h2>Notes</h2><span class="quiet" id="count"></span><span class="grow"></span><button class="link" id="hear">Hear the notes</button></div>
+    <div id="roll"><canvas id="notes" role="img" aria-label="The notes of the song"></canvas><i id="line"></i></div>
+    <div id="parts"></div>
+  </section>
+  <span class="grow"></span>
+  <footer class="row"><button class="main" id="save">Save this mix</button><button id="savemidi">Save the MIDI</button><span class="grow"></span><span class="quiet" id="did" role="status">What you hear is what is saved</span></footer>
+</main>
+<main id="work" hidden>
+  <h1 id="working"></h1>
+  <p class="quiet">On this Mac. The song is not sent anywhere.</p>
+  <ol id="steps"></ol>
+  <button id="stop">Stop</button>
+</main>
+<main id="empty" hidden>
+  <svg viewBox="0 0 40 40"><path d="M7 17v6M13 11v18M19 15v10M25 7v26M31 14v12"/></svg>
+  <h1>Take a song apart</h1>
+  <p class="quiet">The voice, the bass, the drums and the rest, each on its own.<br>And its notes, for your music app.</p>
+  <button class="main" id="first">Open a song</button>
+  <p class="quiet" id="trouble" role="alert"></p>
+</main>
+<script type="module" src="song.js"></script>
+</html>

@@ -151,7 +151,7 @@ public final class Plugin {
         let params = m["params"] ?? [:]
         guard let method = m["method"]?.stringValue else {
             // An answer to one of our questions.
-            if let id = m["id"]?.stringValue { asked.removeValue(forKey: id)?.resume(returning: m["error"] == nil ? m["result"] : nil) }
+            if let id = m["id"]?.stringValue { asked.removeValue(forKey: id)?.resume(returning: m["error"].map { ["nemeka.why": .string($0["message"]?.stringValue ?? "It did not work.")] } ?? m["result"]) }
             return
         }
         guard let id = m["id"], id != .null else {
@@ -183,6 +183,28 @@ public final class Plugin {
             }
         default: write(["jsonrpc": "2.0", "id": id, "error": ["code": -32601, "message": "Unknown method."]])
         }
+    }
+
+    /// WHAT IS SAID IN A SOUND of the plugin's folder, written by the dictation the person chose. Needs the permission `speech`.
+    public nonisolated struct Spoken: Sendable { public var text: String; public var lines: [(start: Double, end: Double, text: String)] }
+    public nonisolated struct Refused: Error, LocalizedError, Sendable { public var message: String; public var errorDescription: String? { message } }
+    public func written(_ path: String) async throws -> Spoken {
+        let id = UUID().uuidString
+        var meta: [String: JSONValue] = [:]
+        meta["dev.emmgr.nemeka/for"] = Call.current?.progress
+        let answer = await withTaskCancellationHandler {
+            await withCheckedContinuation { (c: CheckedContinuation<JSONValue?, Never>) in
+                if Task.isCancelled { return c.resume(returning: nil) }
+                asked[id] = c
+                write(["jsonrpc": "2.0", "id": .string(id), "method": "dev.emmgr.nemeka/transcribe", "params": ["path": .string(path), "_meta": .object(meta)]])
+            }
+        } onCancel: { Task { @MainActor in Plugin.shared.asked.removeValue(forKey: id)?.resume(returning: nil) } }
+        if let why = answer?["nemeka.why"]?.stringValue { throw Refused(message: why) }
+        guard let answer, let text = answer["text"]?.stringValue else { throw Refused(message: "It was stopped.") }
+        return Spoken(text: text, lines: (answer["segments"]?.arrayValue ?? []).compactMap { s in
+            guard case .number(let a)? = s["start"], case .number(let b)? = s["end"], let t = s["text"]?.stringValue else { return nil }
+            return (a, b, t)
+        })
     }
 
     fileprivate func report(_ token: JSONValue, _ text: String) {
