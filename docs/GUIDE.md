@@ -115,7 +115,7 @@ What the model must know to use the tools well: the order, the traps, the right 
 
 ## Try it
 
-In Nemeka: Abilities, Plugins, Create, Bring yours, and choose the folder. Change a file, then Reload. When it does not start, its last words are shown.
+In Nemeka: Abilities, Plugins, Create, Add one from a file or a link, and choose the folder. Change a file, then Reload. When it does not start, its last words are shown.
 
 ## Share it
 
