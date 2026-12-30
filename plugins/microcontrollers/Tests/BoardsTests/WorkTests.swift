@@ -55,6 +55,30 @@ struct WorkTests {
         #expect(McuWork.unreadChip(usb: "", product: "", problem: nil, hasEsptool: true, guess: "x", notEspressif: true).contains("never build or flash"))
     }
 
+    /// "Which boards do you know, and the last program of each?", with nothing plugged in.
+    @Test func aBoardAwayStillSaysItsLastProgram() {
+        var k = KnownBoard(key: "k", name: "Desk board", chip: nil, target: McuTarget(fqbn: "esp32:esp32:esp32", options: [:], baud: 115_200), lastSeen: Date(timeIntervalSince1970: 1_798_000_000), lastPort: "")
+        #expect(McuWork.awayLine(k).contains("no program recorded"))
+        k.lastProgram = "clock"; k.lastProgramAt = k.lastSeen
+        #expect(McuWork.awayLine(k).contains("Desk board") && McuWork.awayLine(k).contains(": clock"))
+        k.lastProgram = "sent by the command `cd station\npython3 - <<EOF\nmany lines"
+        #expect(!McuWork.awayLine(k).contains("many lines") && !McuWork.awayLine(k).contains("\n"))
+    }
+
+    @Test func aProgramAlreadyInAFileIsTakenAsItIs() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ino-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let ino = dir.appendingPathComponent("Mon thermo.ino")
+        try "void setup() {}".write(to: ino, atomically: true, encoding: .utf8)
+        let p = try McuWork.program(at: ino.path).get()
+        #expect(p.code == "void setup() {}" && p.name == McuBuildOutput.sketchName("Mon thermo"))
+        #expect(try McuWork.program(at: "Mon thermo.ino", in: ["/nowhere", dir.path]).get().code == p.code)
+        for bad in [dir.appendingPathComponent("absent.ino").path, dir.path, dir.appendingPathComponent("photo.png").path] {
+            #expect(throws: McuWork.NoProgram.self) { _ = try McuWork.program(at: bad).get() }
+        }
+    }
+
     @Test func theNewestStableIDF() {
         #expect(McuIDF.stable("v6.1.1\nv5.5.7\nrelease/v6.2\nmaster\nv6.0.3") == "v6.1.1")
         #expect(McuIDF.stable("master") == nil)

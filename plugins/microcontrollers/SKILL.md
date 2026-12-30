@@ -7,7 +7,7 @@ The user never picks a board, a port or an option: the chip, its flash, its PSRA
 
 ## The way
 1. `boards`: what is plugged in, the notes and the projects on file. Read the note of the board (`notes`) before writing its first program: it holds the pins, the start-up values and the traps already paid for.
-2. `build` with the whole program in `code`, or `flash`, which builds first. To change a project, give its whole new code with the same `project` name. A library that is missing is found and offered by the build itself: install nothing beforehand.
+2. `build` with the whole program in `code`, or `flash`, which builds first. When the program is already a file of this conversation, give its path in `file`, never its text again. To change a few lines of a project, edit its .ino in place (the build says its folder), then build with `project` alone; for a big change, give its whole new code with the same `project` name. A library that is missing is found and offered by the build itself: install nothing beforehand.
 3. After `flash`, read what the board printed and say it. Always print something with Serial at boot (115200 unless the user said otherwise), so that there is something to check.
 4. When it finally works, or after a measured dead end, write the note of the board model: only what was MEASURED, each line with how, and what stays unexplained said as unexplained. Never a guess.
 

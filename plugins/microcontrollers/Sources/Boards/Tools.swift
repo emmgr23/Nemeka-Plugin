@@ -3,7 +3,7 @@ import NemekaKit
 
 /// WHAT NEMEKA CAN DO WITH IT.
 public enum Microcontrollers {
-    public static let version = "1.0.0"
+    public static let version = "1.0.1"
 
     public static func run() -> Never {
         Plugin.shared.atExit = {
@@ -20,7 +20,8 @@ public enum Microcontrollers {
     private static func flag(_ what: String) -> JSONValue { ["type": "boolean", "description": .string(what)] }
     private static let board = text("Only when several boards are plugged in: its port or name, from `boards`.")
     private static let program: [String: JSONValue] = [
-        "code": text("The whole Arduino program (one .ino file). Leave it out to use a project as it is."),
+        "code": text("The whole Arduino program (one .ino file). Leave it out to use a project as it is, or when the program is already in a file."),
+        "file": text("The path of an .ino that is already in the folder of this conversation: it is taken as it is. Never copy its text into `code`."),
         "project": text("A short name for the project, e.g. breathe_led."),
         "files": text("Other files of the project, as one JSON text: {\"pins.h\": \"…\", \"src/display.cpp\": \"…\"}. Only when the program needs them."),
         "folder": text("For an ESP-IDF project only: its folder, inside the folder of this conversation."),
@@ -35,7 +36,15 @@ public enum Microcontrollers {
             guard let o else { return (nil, "`files` must be one JSON text: {\"pins.h\": \"…\"}.") }
             files = o.compactMapValues(\.stringValue)
         }
-        return (McuWork.Job(code: a["code"]?.stringValue ?? "", project: (a["project"] ?? a["sketch"])?.stringValue?.nilIfEmpty, files: files, folder: (a["folder"] ?? a["path"])?.stringValue, lastGood: a["lastGood"]?.boolValue ?? false), nil)
+        var code = a["code"]?.stringValue ?? "", project = (a["project"] ?? a["sketch"])?.stringValue?.nilIfEmpty
+        // ALREADY IN A FILE: a model that runs on this Mac spends a minute copying a program it has just written.
+        if code.isEmpty, let path = a["file"]?.stringValue?.nilIfEmpty {
+            switch McuWork.program(at: path, in: [a["folder"]?.stringValue, Call.current?.folder].compactMap(\.self)) {
+            case .success(let p): code = p.code; project = project ?? p.name
+            case .failure(let why): return (nil, why.said)
+            }
+        }
+        return (McuWork.Job(code: code, project: project, files: files, folder: (a["folder"] ?? a["path"])?.stringValue, lastGood: a["lastGood"]?.boolValue ?? false), nil)
     }
 
     /// The board, then the gesture. The port is not read by esptool meanwhile.
