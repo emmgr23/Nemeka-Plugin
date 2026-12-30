@@ -15,13 +15,13 @@
  ],
  "source": "https://github.com/emmgr23/Nemeka-Plugin/tree/main/plugins/microcontrollers",
  "license": "MIT",
- "version": "1.0.1",
+ "version": "1.0.2",
  "nemeka": null,
- "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/microcontrollers-1.0.1/microcontrollers-1.0.1.mcpb",
- "sha256": "e8c19b043367bdc49ed7937a6e26d705f5e8cfe9da678556187483e27b24afec",
- "size": 696224,
- "installed": 1347000,
- "signature": "E1B2jhDr6anBEMHKaTS0n1r4W0cvG80ZQbUEiKxahqqfan0iDo+2YvSU6mlEz0NHJtHO3+OltfBgrJQThg/pBw==",
+ "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/microcontrollers-1.0.2/microcontrollers-1.0.2.mcpb",
+ "sha256": "24cadd11494ae668b804587ee6c839a408ae1fd292172d741ccb87ad02472a97",
+ "size": 704387,
+ "installed": 1367000,
+ "signature": "qLLXVFPl178ekJ0zB9gYxtcm6dRtPQzSXjMnPlXkKyruWmZJP84TkFSwChugabBOjsz/eDdWnfuOL6r9+NjsAA==",
  "permissions": {
   "network": "none",
   "ports": [],
@@ -37,6 +37,8 @@
   ],
   "files": "conversation",
   "usb": true,
+  "media": false,
+  "speech": false,
   "background": false,
   "why": {
    "usb": "To read, program and hear your boards",
@@ -73,5 +75,6 @@
    "usb": "2e8a:*"
   }
  ],
+ "suits": null,
  "published": "2026-12-30"
 }

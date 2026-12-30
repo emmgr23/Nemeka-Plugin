@@ -81,8 +81,9 @@ nonisolated struct MIRecord: Equatable, Sendable {
     }
 }
 
-/// INSIDE THE RUNNING PROGRAM, through the board's own USB debug port: OpenOCD, then GDB.
-/// Two facts measured: attaching restarts the board, and without its .elf GDB only gives addresses.
+/// INSIDE THE RUNNING PROGRAM, through the board's own USB debug port: GDB, which starts OpenOCD itself.
+/// Three facts measured: attaching restarts the board, without its .elf GDB only gives addresses, and a
+/// plugin may open no port, not even on this Mac: the two talk through a pipe, never through a port.
 final class McuDebugger {
     static let shared = McuDebugger()
 
@@ -97,11 +98,9 @@ final class McuDebugger {
     private(set) var program: String?
     private(set) var boardKey: String?
 
-    private var openocd: Process?
     private var gdb: Process?
     private var gdbIn: FileHandle?
     private var rest = ""
-    private var ocdLog = ""
 
     nonisolated static func tools(variant: String, usbDebugPort: Bool, toolsDir: URL) -> (openocd: URL, scripts: URL, config: String, gdb: URL)? {
         guard usbDebugPort else { return nil }
@@ -148,7 +147,7 @@ final class McuDebugger {
     }
 
     func start(_ key: String) {
-        guard openocd == nil else { return }
+        guard gdb == nil else { return }
         if let why = unavailable(key) { state = .failed(why); return }
         guard let chip = McuBoards.shared.chip(key),
               let t = Self.tools(variant: chip.variant, usbDebugPort: true, toolsDir: McuToolchain.packageTools) else { return }
@@ -156,53 +155,62 @@ final class McuDebugger {
         let elf = elf(for: key)
         program = elf.map { $0.lastPathComponent.replacingOccurrences(of: ".ino.elf", with: "") }
         state = .starting("Connecting to the board…")
-        frames = []; variables = []; stoppedAt = ""; ocdLog = ""; rest = ""
-        
+        frames = []; variables = []; stoppedAt = ""; rest = ""
+        try? FileManager.default.removeItem(at: Self.log)
 
-        let o = Process()
-        o.executableURL = t.openocd
-        o.arguments = ["-s", t.scripts.path, "-f", t.config]
-        let oPipe = Pipe()
-        o.standardOutput = oPipe; o.standardError = oPipe
-        oPipe.fileHandleForReading.readabilityHandler = { [weak self] h in
-            let text = String(decoding: h.availableData, as: UTF8.self)
-            guard !text.isEmpty else { return }
-            Task { @MainActor [weak self] in self?.fromOpenOCD(text, tools: t, elf: elf) }
-        }
-        o.terminationHandler = { [weak self] _ in Task { @MainActor [weak self] in self?.openOCDEnded() } }
-        do { try o.run() } catch { state = .failed("OpenOCD could not start (\(error.localizedDescription))."); return }
-        openocd = o
-        Log.info("Debugger: OpenOCD started for \(chip.shortName) (\(t.config))\(elf.map { ", program \($0.lastPathComponent)" } ?? ", no program file: addresses only").")
-    }
-
-    private func fromOpenOCD(_ text: String, tools: (openocd: URL, scripts: URL, config: String, gdb: URL), elf: URL?) {
-        ocdLog = String((ocdLog + text).suffix(4000))
-        guard gdb == nil, ocdLog.contains("Listening on port 3333") else { return }
         let g = Process()
-        g.executableURL = tools.gdb
+        g.executableURL = t.gdb
         g.arguments = ["--interpreter=mi2", "-nx"] + (elf.map { [$0.path] } ?? [])
+        // Handed over as variables: no path is ever written inside a command. And a PATH without Python: Espressif's
+        // launcher then takes its GDB without Python, which starts at once.
+        g.environment = ProcessInfo.processInfo.environment.merging(["OCD": t.openocd.path, "OCD_SCRIPTS": t.scripts.path, "OCD_CONFIG": t.config, "OCD_LOG": Self.log.path, "PATH": "/bin"]) { $1 }
+        // From “/”: GDB climbs the folders to name its own, which the space of a plugin forbids, then crashes on the
+        // empty answer when it reads a program (measured, 30 December 2026).
+        g.currentDirectoryURL = URL(fileURLWithPath: "/")
         let inPipe = Pipe(), outPipe = Pipe()
         g.standardInput = inPipe; g.standardOutput = outPipe; g.standardError = outPipe
         outPipe.fileHandleForReading.readabilityHandler = { [weak self] h in
             let text = String(decoding: h.availableData, as: UTF8.self)
-            guard !text.isEmpty else { return }
+            guard !text.isEmpty else { h.readabilityHandler = nil; return }
             Task { @MainActor [weak self] in self?.fromGDB(text) }
         }
-        do { try g.run() } catch { state = .failed("GDB could not start (\(error.localizedDescription))."); stop(); return }
+        g.terminationHandler = { [weak self] ended in Task { @MainActor [weak self] in self?.gdbEnded(ended) } }
+        do { try g.run() } catch { state = .failed("GDB could not start (\(error.localizedDescription))."); return }
         gdb = g
         gdbIn = inPipe.fileHandleForWriting
-        for c in ["-gdb-set mi-async on", "-gdb-set confirm off", "-gdb-set pagination off", "-gdb-set remotetimeout 10",
-                  "-target-select extended-remote :3333", "-exec-continue"] { send(c) }
+        for c in ["-gdb-set mi-async on", "-gdb-set confirm off", "-gdb-set pagination off", "-gdb-set remotetimeout 20", Self.attach, "-exec-continue"] { send(c) }
+        Log.info("Debugger: started for \(chip.shortName) (\(t.config))\(elf.map { ", program \($0.lastPathComponent)" } ?? ", no program file: addresses only").")
     }
 
-    private func openOCDEnded() {
-        let wasOn = state != .off
-        openocd = nil
+    nonisolated static var log: URL { McuToolchain.state.appendingPathComponent("debugger.log") }
+
+    /// OpenOCD at the other end of a pipe: its three ports stay closed. When GDB leaves, the program goes on:
+    /// left alone, the board stayed frozen where it was paused (measured, 30 December 2026).
+    nonisolated static let attach: String = {
+        let line = #"target extended-remote | exec "$OCD" -s "$OCD_SCRIPTS" -c "log_output {$OCD_LOG}" -c "gdb_port pipe" -c "tcl_port disabled" -c "telnet_port disabled" -f "$OCD_CONFIG" -c "init" -c "[target current] configure -event gdb-detach {resume}""#
+        return "-interpreter-exec console \"" + line.replacingOccurrences(of: "\"", with: "\\\"") + "\""
+    }()
+
+    /// Why it did not reach the board: what OpenOCD calls an error, else its last words.
+    nonisolated static func reason(_ log: String) -> String {
+        let errors = log.components(separatedBy: .newlines).filter { $0.contains("Error:") }.map { String($0[$0.range(of: "Error:")!.upperBound...]).trimmingCharacters(in: .whitespaces) }
+        return errors.isEmpty ? McuToolchain.lastLines(log) : errors.prefix(2).joined(separator: ". ")
+    }
+
+    private func gdbEnded(_ ended: Process) {
+        guard ended === gdb else { return }
+        gdb = nil; gdbIn = nil
         if case .failed = state { return }
-        if wasOn, gdb == nil {
-            state = .failed("The debugger could not reach the board. " + McuToolchain.lastLines(ocdLog))
-            Log.info("Debugger: OpenOCD stopped: \(McuToolchain.lastLines(ocdLog))")
-        }
+        if state != .off { fail("The debugger stopped.") }
+    }
+
+    private func fail(_ message: String) {
+        let said = Self.reason((try? String(contentsOf: Self.log, encoding: .utf8)) ?? "")
+        state = .failed("The debugger could not reach the board. " + (said.isEmpty ? message : said))
+        Log.info("Debugger: \(message) \(said)")
+        let g = gdb
+        gdb = nil; gdbIn = nil
+        if let g, g.isRunning { g.terminate() }
     }
 
     private func send(_ command: String) {
@@ -246,7 +254,7 @@ final class McuDebugger {
             let msg = r.fields["msg"]?.text ?? "GDB reported an error."
             if msg.contains("is running") { break }
             Log.info("Debugger: \(msg)")
-            if case .starting = state { state = .failed(msg) }
+            if case .starting = state { fail(msg) }
         default: break
         }
     }
@@ -269,12 +277,11 @@ final class McuDebugger {
             if state == .running { send("-exec-interrupt") }
             send("-target-detach"); send("-gdb-exit")
         }
-        let g = gdb, o = openocd
-        gdb = nil; gdbIn = nil; openocd = nil
+        let g = gdb
+        gdb = nil; gdbIn = nil
         state = .off; frames = []; variables = []; stoppedAt = ""; boardKey = nil
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.5) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + 4) {
             if let g, g.isRunning { g.terminate() }
-            if let o, o.isRunning { o.terminate() }
         }
         Log.info("Debugger: stopped, the board runs on.")
     }

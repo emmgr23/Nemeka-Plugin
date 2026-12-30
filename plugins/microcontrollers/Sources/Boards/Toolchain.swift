@@ -68,7 +68,7 @@ final class McuToolchain {
         Call.say(label + "…")
         defer { busy = nil; progress = "" }
         let r = await body()
-        if r.status != 0 { problem = "\(label) failed. " + Self.lastLines(r.output) }
+        if r.status != 0 { problem = "\(label) failed. " + McuBuildOutput.why(r.output) }
         return r
     }
 

@@ -86,6 +86,18 @@ struct WorkTests {
         #expect(env["PATH"] == "/tools/cmake/bin:/usr/bin" && env["IDF_PYTHON_ENV_PATH"] == "/env" && env.count == 2)
     }
 
+    /// Measured on 30 December 2026: OpenOCD opened three ports, which a plugin may not, and the debugger never started.
+    @Test func theDebuggerOpensNoPort() {
+        #expect(McuDebugger.attach.contains("gdb_port pipe") && McuDebugger.attach.contains("tcl_port disabled") && McuDebugger.attach.contains("telnet_port disabled"))
+        #expect(!McuDebugger.attach.contains("3333") && McuDebugger.attach.contains("gdb-detach {resume}"))
+        #expect(McuDebugger.reason("Info : a\nError: no device found\nError: unable to open\nbye") == "no device found. unable to open")
+    }
+
+    @Test func aFailedBuildSaysTheLine() {
+        let out = "/a b/essai/essai.ino:1:35: error: expected ';' before '}' token\n   |     ^\n/a b/lib/Thing.h:12:3: error: no\nUsed platform Version Path\nesp32:esp32 4.0.0 /x\nError during build: exit status 1"
+        #expect(McuBuildOutput.why(out) == "Line 1: expected ';' before '}' token  ·  Thing.h, line 12: no")
+    }
+
     @Test func aNoteHasOneNamePerModel() {
         #expect(Notes.slug("Waveshare ESP32-S3 Touch LCD 1.85C") == "waveshare-esp32-s3-touch-lcd-1-85c")
         #expect(Notes.slug("Écran é") == "ecran-e")
