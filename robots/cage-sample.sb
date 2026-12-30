@@ -14,6 +14,8 @@
 (deny sysctl-read (sysctl-name-prefix "kern.proc"))
 (deny iokit-get-properties (iokit-property "IOPlatformSerialNumber") (iokit-property "IOPlatformUUID"))
 (deny iokit-open)
+(deny device-microphone)
+(deny device-camera)
 (deny network*)
 (allow network-outbound (remote ip "localhost:4242"))
 (deny file-read* (subpath "/Users") (subpath "/Volumes") (subpath "/Network") (subpath "/private/var/folders") (subpath "/private/tmp") (subpath "/Users/someone"))

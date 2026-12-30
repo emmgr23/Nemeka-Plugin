@@ -1,0 +1,57 @@
+{
+ "id": "video-editor",
+ "name": "Video Editor",
+ "by": "Nemeka",
+ "official": true,
+ "summary": "Cut, assemble and subtitle videos, by hand or by asking. Nemeka checks its own cut before showing it.",
+ "about": [
+  "Say what you want: cut the silences, put these clips together, add subtitles. The film is beside the conversation while it is made.",
+  "Or do it by hand: trim, move, split, change the speed and the sound. Every change can be undone, yours and Nemeka's.",
+  "Subtitles from the voice, coloured by who speaks. Several versions side by side. Nothing leaves your Mac except the voice, when the dictation you chose is online."
+ ],
+ "icon": "plugins/video-editor/icon.png",
+ "pictures": [
+  "plugins/video-editor/picture.png"
+ ],
+ "source": "https://github.com/emmgr23/Nemeka-Plugin/tree/main/plugins/video-editor",
+ "license": "MIT",
+ "version": "1.0.0",
+ "nemeka": null,
+ "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/video-editor-1.0.0/video-editor-1.0.0.mcpb",
+ "sha256": "9ccbd9973164ac84e454db239a74fff37c5abce970563021d9ace7718c6e2270",
+ "size": 3062835,
+ "installed": 9273344,
+ "signature": "cUCag15wn5m/rJWJJ0/VBP/CUSkpLuSbP1JM3NUCXUIvUiCU5wjSRYrWbV+aL+B/rbGc+ME7mxPV+Cb2Xn4hDA==",
+ "permissions": {
+  "network": "none",
+  "ports": [],
+  "sites": [],
+  "files": "conversation",
+  "usb": false,
+  "media": true,
+  "speech": true,
+  "background": false,
+  "why": {
+   "media": "To read, show and write your videos",
+   "speech": "To write subtitles from the voice",
+   "files": "To open your videos and give the film back"
+  }
+ },
+ "devices": [],
+ "suits": {
+  "files": [
+   "mp4",
+   "mov",
+   "m4v"
+  ],
+  "words": [
+   "montage",
+   "sous-titres",
+   "sous-titre",
+   "subtitles",
+   "edit a video",
+   "edit this video"
+  ]
+ },
+ "published": "2026-12-30"
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Video Editor</title>
+<link rel="stylesheet" href="/nemeka/kit.css">
+<link rel="stylesheet" href="editor.css">
+<svg hidden>
+  <symbol id="undo" viewBox="0 0 20 20"><path d="M7.2 4.5 3.8 7.9l3.4 3.4M4.2 7.9h7.3a4 4 0 0 1 0 8H8.2"/></symbol>
+  <symbol id="redo" viewBox="0 0 20 20"><path d="m12.8 4.5 3.4 3.4-3.4 3.4M15.8 7.900H8.500a4 4 0 0 0 0 8h3.3"/></symbol>
+  <symbol id="cut" viewBox="0 0 20 20"><circle cx="5.6" cy="5.8" r="2"/><circle cx="5.6" cy="14.2" r="2"/><path d="m7.3 7 9 6.200M7.3 13l9-6.2"/></symbol>
+  <symbol id="out" viewBox="0 0 20 20"><path d="M4.5 6h11M8 6V4.300h4V6M6 6l.7 9.700h6.600L14 6"/></symbol>
+  <symbol id="quiet" viewBox="0 0 20 20"><path d="M3 10h1.500M6.5 7v6M9.3 10h1.400M13.5 6v8M16 9v2"/></symbol>
+  <symbol id="words" viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10" rx="2.5"/><path d="M6 11.500h3M11.5 11.500H14"/></symbol>
+  <symbol id="down" viewBox="0 0 20 20"><path d="m6 8 4 4 4-4"/></symbol>
+  <symbol id="snap" viewBox="0 0 20 20"><path d="M5.5 4.500v5a4.5 4.5 0 0 0 9 0v-5M5.5 7.500h0M14.5 7.500h0M3.8 4.500h3.400v3H3.800M16.2 4.500h-3.400v3h3.4"/></symbol>
+  <symbol id="follow" viewBox="0 0 20 20"><path d="M3.5 6v8M7 10h9M12.5 6.5 16 10l-3.5 3.5"/></symbol>
+  <symbol id="play" viewBox="0 0 20 20"><path d="M6.5 4.200v11.600l9.3-5.800z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pause" viewBox="0 0 20 20"><path d="M6 4.500h3v11H6zM11 4.500h3v11h-3z" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<header>
+  <button id="name" class="plain" aria-haspopup="menu"><span></span><svg><use href="#down"/></svg></button>
+  <div id="versions" class="seg" hidden></div>
+  <span class="grow"></span>
+  <button id="undo-it" class="plain" title="Undo (⌘Z)" aria-label="Undo"><svg><use href="#undo"/></svg></button>
+  <button id="redo-it" class="plain" title="Redo (⇧⌘Z)" aria-label="Redo"><svg><use href="#redo"/></svg></button>
+  <button id="add">Add</button>
+  <button id="export" class="main">Export</button>
+</header>
+<main id="work">
+  <section id="view"><div id="stage"></div><p id="told" role="status" hidden></p></section>
+  <aside id="side"></aside>
+</main>
+<footer id="foot">
+  <nav>
+    <button id="play-it" title="Play or pause (Space)" aria-label="Play"><svg><use href="#play"/></svg></button>
+    <time id="at">0:00.0</time><span class="quiet" id="long"></span>
+    <span class="grow"></span>
+    <button class="plain" id="do-cut" title="Cut the shot in two under the line (S)"><svg><use href="#cut"/></svg><span>Cut here</span></button>
+    <button class="plain" id="do-out" title="Take out what is selected (⌫)"><svg><use href="#out"/></svg><span>Take out</span></button>
+    <button class="plain" id="do-quiet" title="Take out every silence longer than a second"><svg><use href="#quiet"/></svg><span>Silences</span></button>
+    <button class="plain" id="do-words" title="Write what is said as subtitles"><svg><use href="#words"/></svg><span>Subtitles</span></button>
+    <span class="grow"></span>
+    <button class="plain small" id="snap-it" title="Edges stick to other edges and to the line" aria-label="Snap"><svg><use href="#snap"/></svg></button>
+    <button class="plain small" id="follow-it" title="What comes after moves with a trim or a cut" aria-label="Following shots move"><svg><use href="#follow"/></svg></button>
+    <input type="range" id="zoom" min="0" max="100" value="0" aria-label="Zoom of the timeline">
+  </nav>
+  <div id="tl"><div id="names"></div><div id="roll"><div id="lanes"></div></div></div>
+</footer>
+<section id="empty" hidden></section>
+<div id="menu" role="menu" hidden></div>
+<script type="module" src="editor.js"></script>
+</html>

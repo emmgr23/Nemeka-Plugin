@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 KEY = "dev.emmgr.nemeka"
-KNOWN = {"network", "sites", "files", "usb", "ai", "background"}
+KNOWN = {"network", "sites", "files", "usb", "media", "speech", "ai", "background"}
 LEFT = {"store.json", "Package.swift", "Package.resolved", "Sources", "Tests", ".build", ".swiftpm", ".git", ".github", ".venv", "venv", "__pycache__", "node_modules", "target", ".DS_Store", "dist", ".idea", ".vscode"}
 MOST_BYTES, MOST_FILES = 300_000_000, 5_000
 ID = re.compile(r"^(?!(?:workshop|rehearsal|nemeka)$)[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)?$")
@@ -32,7 +32,7 @@ def inside(path):
 
 def permissions(asked):
     """The permissions as Nemeka shows them, or why they are refused."""
-    out = {"network": "none", "ports": [], "sites": [], "files": "own", "usb": False, "background": False, "why": {}}
+    out = {"network": "none", "ports": [], "sites": [], "files": "own", "usb": False, "media": False, "speech": False, "background": False, "why": {}}
     for name, p in (asked or {}).items():
         if name not in KNOWN:
             raise Wrong(f"“{name}” is not something a plugin can ask for.")
@@ -64,6 +64,8 @@ def permissions(asked):
             out["files"] = p["scope"]
         elif name == "usb":
             out["usb"] = True
+        elif name in ("media", "speech"):
+            out[name] = True
         elif name == "ai":
             if not isinstance(p.get("daily"), (int, float)) or p["daily"] <= 0:
                 raise Wrong("“ai” needs a “daily” limit in dollars.")
@@ -71,6 +73,13 @@ def permissions(asked):
         elif name == "background":
             out["background"] = True
     return out
+
+
+def suits(said):
+    """What it is good for: the same limits as in Nemeka (`PluginManifest.Suits`)."""
+    if not isinstance(said, dict):
+        return None
+    return {k: [w for w in (str(x).lower() for x in said.get(k) or [] if isinstance(x, str)) if 2 <= len(w) <= 24][:24] for k in ("files", "words")}
 
 
 def manifest(text):
@@ -127,6 +136,7 @@ def manifest(text):
         "page": inside(page) if page else None,
         "instructions": inside(ours["instructions"]) if ours.get("instructions") else None,
         "devices": [d for d in ours.get("devices", []) if d.get("usb") or d.get("network")],
+        "suits": suits(ours.get("suits")),
         "about": [str(x) for x in ours.get("about", [])][:6],
         "nemeka": ours.get("nemeka"),
         "permissions": permissions(ours.get("permissions")),

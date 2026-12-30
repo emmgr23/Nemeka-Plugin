@@ -31,12 +31,15 @@ def profile(code, data, tools, conversations, runtime, permissions, relay, home)
                 above.append(d)
             d = os.path.dirname(d)
     lines = ["(version 1)", "(allow default)", "(deny mach-lookup)",
-             "(allow mach-lookup " + many("global-name", LISTS["services"]) + ")",
+             "(allow mach-lookup " + many("global-name", LISTS["services"] + (LISTS["media"] if permissions.get("media") else [])) + ")",
              "(deny mach-register)", "(deny appleevent-send)", "(deny job-creation)",
              "(deny process-exec " + many("literal", LISTS["closed"]) + ")",
              "(deny signal)", "(allow signal (target same-sandbox))"] + LISTS["alone"]
     if not permissions["usb"]:
         lines.append("(deny iokit-open)")
+        if permissions.get("media"):
+            lines.append("(allow iokit-open " + many("iokit-user-client-class", LISTS["chip"]) + ")")
+    lines += ["(deny device-microphone)", "(deny device-camera)"]
     lines.append("(deny network*)")
     if relay:
         lines.append(f'(allow network-outbound (remote ip "localhost:{relay}"))')

@@ -1,2 +1,0 @@
-mcp==2.4.1
-imageio-ffmpeg==0.7.0

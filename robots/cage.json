@@ -1,36 +1,51 @@
 {
-  "services": [
-    "com.apple.system.opendirectoryd.libinfo",
-    "com.apple.system.opendirectoryd.membership",
-    "com.apple.system.notification_center",
-    "com.apple.system.logger",
-    "com.apple.logd",
-    "com.apple.diagnosticd"
-  ],
-  "closed": [
-    "/usr/bin/open",
-    "/usr/bin/osascript",
-    "/bin/launchctl",
-    "/usr/bin/crontab",
-    "/usr/bin/at",
-    "/usr/bin/security",
-    "/usr/bin/sudo",
-    "/usr/bin/su",
-    "/usr/bin/login",
-    "/usr/bin/ssh",
-    "/usr/bin/automator",
-    "/usr/bin/shortcuts",
-    "/usr/sbin/screencapture",
-    "/usr/bin/pbcopy",
-    "/usr/bin/pbpaste",
-    "/usr/bin/tccutil",
-    "/usr/bin/defaults"
-  ],
-  "alone": [
-    "(deny process-info*)",
-    "(allow process-info* (target self))",
-    "(allow process-info* (target same-sandbox))",
-    "(deny sysctl-read (sysctl-name-prefix \"kern.proc\"))",
-    "(deny iokit-get-properties (iokit-property \"IOPlatformSerialNumber\") (iokit-property \"IOPlatformUUID\"))"
-  ]
+ "services": [
+  "com.apple.system.opendirectoryd.libinfo",
+  "com.apple.system.opendirectoryd.membership",
+  "com.apple.system.notification_center",
+  "com.apple.system.logger",
+  "com.apple.logd",
+  "com.apple.diagnosticd"
+ ],
+ "closed": [
+  "/usr/bin/open",
+  "/usr/bin/osascript",
+  "/bin/launchctl",
+  "/usr/bin/crontab",
+  "/usr/bin/at",
+  "/usr/bin/security",
+  "/usr/bin/sudo",
+  "/usr/bin/su",
+  "/usr/bin/login",
+  "/usr/bin/ssh",
+  "/usr/bin/automator",
+  "/usr/bin/shortcuts",
+  "/usr/sbin/screencapture",
+  "/usr/bin/pbcopy",
+  "/usr/bin/pbpaste",
+  "/usr/bin/tccutil",
+  "/usr/bin/defaults"
+ ],
+ "alone": [
+  "(deny process-info*)",
+  "(allow process-info* (target self))",
+  "(allow process-info* (target same-sandbox))",
+  "(deny sysctl-read (sysctl-name-prefix \"kern.proc\"))",
+  "(deny iokit-get-properties (iokit-property \"IOPlatformSerialNumber\") (iokit-property \"IOPlatformUUID\"))"
+ ],
+ "media": [
+  "com.apple.MTLCompilerService",
+  "com.apple.VideoToolbox.VTEncoderXPCService",
+  "com.apple.coremedia.videodecoder",
+  "com.apple.coremedia.videoencoder",
+  "com.apple.audio.AudioComponentRegistrar",
+  "com.apple.audio.audiohald"
+ ],
+ "chip": [
+  "IOSurfaceRootUserClient",
+  "AGXDeviceUserClient",
+  "AGXDevice",
+  "AGXCommandQueue",
+  "AGXSharedUserClient"
+ ]
 }
