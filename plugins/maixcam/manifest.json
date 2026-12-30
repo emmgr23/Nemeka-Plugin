@@ -1,0 +1,36 @@
+{
+  "manifest_version": "0.4",
+  "name": "maixcam",
+  "display_name": "MaixCAM",
+  "version": "1.0.0",
+  "description": "The small AI camera by Sipeed. Nemeka writes its programs, runs them, looks at its screen and corrects them.",
+  "author": { "name": "Nemeka" },
+  "license": "MIT",
+  "icon": "icon.png",
+  "screenshots": ["picture.png"],
+  "server": {
+    "type": "binary",
+    "entry_point": "bin/maixcam",
+    "mcp_config": { "command": "${__dirname}/bin/maixcam", "args": [] }
+  },
+  "compatibility": { "platforms": ["darwin"] },
+  "_meta": {
+    "dev.emmgr.nemeka": {
+      "format": 1,
+      "kind": "panel",
+      "page": { "file": "ui/index.html" },
+      "instructions": "SKILL.md",
+      "idle": 240,
+      "devices": [{ "usb": "maixcam*" }, { "network": "maixcam*" }],
+      "about": [
+        "Switch your camera on, over USB or on your Wi-Fi. Nemeka finds it.",
+        "Say what it should see or do. Nemeka writes the program, runs it, looks at the picture on its screen and corrects what is wrong.",
+        "Install it on the camera when it works: it becomes an app on its menu, without your Mac."
+      ],
+      "permissions": {
+        "network": { "scope": "devices", "ports": [7899], "why": "To talk to your camera" },
+        "sites": { "list": ["api.github.com"], "why": "To know when a new MaixPy is out" }
+      }
+    }
+  }
+}

@@ -44,6 +44,15 @@ app.run()
 - Return lists and typed dictionaries, not ready-made sentences. The page gets them as they are.
 - To show something to the model, return an `ImageContent` with a short text before it: `[TextContent(…), ImageContent(type="image", data=…, mimeType="image/jpeg")]`. It really sees it. For a long thing (a film, a document), one picture made of twenty small ones, with their places in the text, says more than one look at a time.
 
+## While a tool works
+
+All of this is in the messages of MCP. Nothing to install.
+
+- **Say where you are.** Each call carries a `progressToken` in its `_meta`. Send `notifications/progress` with it and a short `message` (“Building…”): the person reads it, and Nemeka keeps waiting. Without it, a call has two minutes.
+- **Ask the person.** Before something that cannot be undone, or a big download, send `elicitation/create` with a `message`: Nemeka asks, with your plugin's name on it, and answers `accept` or `decline`. The first line is the question, the next ones are the facts. A yes or a no, never a form, never a password.
+- **Leave a card.** Put `"_meta": { "dev.emmgr.nemeka/card": { "key": "cups", "title": "Cup counter", "detail": "on the desk camera", "step": "Counts the cups", "failed": false } }` in the result of a tool that made something. It stays under the answer with the first picture of the result, and a click on it opens your page. The same `key` in the same answer adds a line to the same card.
+- **Its devices.** With the permission `network` for `devices`, each call carries `dev.emmgr.nemeka/devices` in its `_meta`: the devices your manifest names, each with `host`, `name`, `addresses` (in the order to try), `online`, `place` and `here` (it is in this conversation). Nemeka finds them, a plugin never searches the network.
+
 ## Its space
 
 - `NEMEKA_DATA` is its folder, the only one it can write in. The program starts there. It survives updates, and stays when the plugin is removed.
@@ -60,7 +69,7 @@ In `manifest.json`, under `_meta`, `dev.emmgr.nemeka`, `permissions`. Each one n
 | `sites` | These sites, and nothing else | `{ "list": ["api.open-meteo.com"], "why": "To read the weather" }` |
 | `network` | `devices`: the devices of the home, on these ports. `all`: any site | `{ "scope": "devices", "ports": [80], "why": "To talk to your lamp" }` |
 | `files` | `chosen`: the files the person picks on its page. `conversation`: those, and the folder of the conversation it is in | `{ "scope": "chosen", "why": "To open your videos" }` |
-| `usb` | The boards plugged into the Mac | `{ "why": "To talk to your board" }` |
+| `usb` | The boards plugged into the Mac (their serial ports) | `{ "why": "To talk to your board" }` |
 | `ai` | The person's own model, up to this much a day, in dollars | `{ "daily": 0.5, "why": "To write the summaries" }` |
 | `background` | It keeps running when nobody uses it | `{ "why": "To ring at the right time" }` |
 
@@ -88,6 +97,7 @@ It is plain HTML, CSS and JavaScript, served from the plugin's folder. It has no
 | `pick(['mp4', 'mov'])` | The person chooses files, they arrive in the plugin's folder. Needs the permission `files` |
 | `save('out.mp4', 'My film.mp4')` | Gives a file back, where the person wants it |
 | `open('https://…')` | Opens a site in the browser, after asking |
+| `reveal('Projects')` | Shows a folder of the plugin's data in the Finder |
 
 A file of the data folder is at `/data/…`: `<img src="/data/files/cat.png">`. A video plays by pieces, whatever its size.
 
@@ -109,5 +119,9 @@ In Nemeka: Abilities, Plugins, Create, Bring yours, and choose the folder. Chang
 A robot builds it from your public code, starts it in a locked space and checks it. When everything passes, it is in the store for everyone. When something is missing, it says what. It takes a few minutes.
 
 The robot runs on Linux: it builds your plugin for the Mac, and starts a twin of it there. So do the things only a Mac can do when a tool is called, not when the plugin starts. A plugin that cannot be built without a Mac waits for one, and that can take longer.
+
+Which devices a plugin is for is said in `devices`, next to `permissions`: `[{ "usb": "303a:*" }]` for a board (its USB maker and product), `[{ "network": "mylamp*" }]` for the start of a name on the network. Plugged in, Nemeka offers your plugin.
+
+The robot builds Python and Rust. The plugins by Nemeka written in Swift use `kit/swift`; it does not build Swift for others yet.
 
 To publish a new version, change `version` in `manifest.json` and push. The robot looks every night.

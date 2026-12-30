@@ -10,7 +10,7 @@ from pathlib import Path
 
 KEY = "dev.emmgr.nemeka"
 KNOWN = {"network", "sites", "files", "usb", "ai", "background"}
-LEFT = {"store.json", ".git", ".github", ".venv", "venv", "__pycache__", "node_modules", "target", ".DS_Store", "dist", ".idea", ".vscode"}
+LEFT = {"store.json", "Package.swift", "Package.resolved", "Sources", "Tests", ".build", ".swiftpm", ".git", ".github", ".venv", "venv", "__pycache__", "node_modules", "target", ".DS_Store", "dist", ".idea", ".vscode"}
 MOST_BYTES, MOST_FILES = 300_000_000, 5_000
 ID = re.compile(r"^(?!(?:workshop|rehearsal|nemeka)$)[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)?$")
 VERSION = re.compile(r"^\d+(\.\d+){0,3}(-[A-Za-z0-9.-]+)?$")
