@@ -1,0 +1,77 @@
+{
+ "id": "microcontrollers",
+ "name": "Microcontrollers",
+ "by": "Nemeka",
+ "official": true,
+ "summary": "ESP32, Arduino and Pico boards over USB. Nemeka writes the program, builds it, sends it and reads what the board says.",
+ "about": [
+  "Plug a board in. Its chip, its memory and its settings are read by themselves.",
+  "Say what it should do. Nemeka writes the program, builds it, sends it, and checks what the board prints.",
+  "A serial monitor, a debugger, and every version of the boards and libraries, with a way back."
+ ],
+ "icon": "plugins/microcontrollers/icon.png",
+ "pictures": [
+  "plugins/microcontrollers/picture.png"
+ ],
+ "source": "https://github.com/emmgr23/Nemeka-Plugin/tree/main/plugins/microcontrollers",
+ "license": "MIT",
+ "version": "1.0.0",
+ "nemeka": null,
+ "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/microcontrollers-1.0.0/microcontrollers-1.0.0.mcpb",
+ "sha256": "b20374f45088c6d8662bc0874bcf1a9f9a332492051e351350343fa46e0f6298",
+ "size": 689303,
+ "installed": 1331200,
+ "signature": "ltv9LX/8PmjGaO3fF1K2OgOTAOwhyDVMTtapLU9dXSt4WFMEbxOzmTiyP5OtO0MnSSZliKm+DUhgoJiG0Eu5Bg==",
+ "permissions": {
+  "network": "none",
+  "ports": [],
+  "sites": [
+   "arduino.cc",
+   "espressif.github.io",
+   "espressif.com",
+   "esp8266.com",
+   "github.com",
+   "githubusercontent.com",
+   "pypi.org",
+   "pythonhosted.org"
+  ],
+  "files": "conversation",
+  "usb": true,
+  "background": false,
+  "why": {
+   "usb": "To read, program and hear your boards",
+   "sites": "To download the compilers, boards and libraries you accept",
+   "files": "To build the ESP-IDF projects you put in the conversation"
+  }
+ },
+ "devices": [
+  {
+   "usb": "303a:*"
+  },
+  {
+   "usb": "10c4:*"
+  },
+  {
+   "usb": "1a86:*"
+  },
+  {
+   "usb": "0403:*"
+  },
+  {
+   "usb": "067b:*"
+  },
+  {
+   "usb": "2341:*"
+  },
+  {
+   "usb": "2a03:*"
+  },
+  {
+   "usb": "1b4f:*"
+  },
+  {
+   "usb": "2e8a:*"
+  }
+ ],
+ "published": "2026-12-30"
+}

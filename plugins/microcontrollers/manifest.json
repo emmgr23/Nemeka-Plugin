@@ -1,0 +1,43 @@
+{
+  "manifest_version": "0.4",
+  "name": "microcontrollers",
+  "display_name": "Microcontrollers",
+  "version": "1.0.0",
+  "description": "ESP32, Arduino and Pico boards over USB. Nemeka writes the program, builds it, sends it and reads what the board says.",
+  "author": { "name": "Nemeka" },
+  "license": "MIT",
+  "icon": "icon.png",
+  "screenshots": ["picture.png"],
+  "server": {
+    "type": "binary",
+    "entry_point": "bin/microcontrollers",
+    "mcp_config": { "command": "${__dirname}/bin/microcontrollers", "args": [] }
+  },
+  "compatibility": { "platforms": ["darwin"] },
+  "_meta": {
+    "dev.emmgr.nemeka": {
+      "format": 1,
+      "kind": "panel",
+      "page": { "file": "ui/index.html" },
+      "instructions": "SKILL.md",
+      "idle": 60,
+      "devices": [
+        { "usb": "303a:*" }, { "usb": "10c4:*" }, { "usb": "1a86:*" }, { "usb": "0403:*" }, { "usb": "067b:*" },
+        { "usb": "2341:*" }, { "usb": "2a03:*" }, { "usb": "1b4f:*" }, { "usb": "2e8a:*" }
+      ],
+      "about": [
+        "Plug a board in. Its chip, its memory and its settings are read by themselves.",
+        "Say what it should do. Nemeka writes the program, builds it, sends it, and checks what the board prints.",
+        "A serial monitor, a debugger, and every version of the boards and libraries, with a way back."
+      ],
+      "permissions": {
+        "usb": { "why": "To read, program and hear your boards" },
+        "sites": {
+          "list": ["arduino.cc", "espressif.github.io", "espressif.com", "esp8266.com", "github.com", "githubusercontent.com", "pypi.org", "pythonhosted.org"],
+          "why": "To download the compilers, boards and libraries you accept"
+        },
+        "files": { "scope": "conversation", "why": "To build the ESP-IDF projects you put in the conversation" }
+      }
+    }
+  }
+}
