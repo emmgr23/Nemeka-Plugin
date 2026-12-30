@@ -1,0 +1,50 @@
+{
+ "id": "maixcam",
+ "name": "MaixCAM",
+ "by": "Nemeka",
+ "official": true,
+ "summary": "The small AI camera by Sipeed. Nemeka writes its programs, runs them, looks at its screen and corrects them.",
+ "about": [
+  "Switch your camera on, over USB or on your Wi-Fi. Nemeka finds it.",
+  "Say what it should see or do. Nemeka writes the program, runs it, looks at the picture on its screen and corrects what is wrong.",
+  "Install it on the camera when it works: it becomes an app on its menu, without your Mac."
+ ],
+ "icon": "plugins/maixcam/icon.png",
+ "pictures": [
+  "plugins/maixcam/picture.png"
+ ],
+ "source": "https://github.com/emmgr23/Nemeka-Plugin/tree/main/plugins/maixcam",
+ "license": "MIT",
+ "version": "1.0.0",
+ "nemeka": null,
+ "file": "https://github.com/emmgr23/Nemeka-Plugin/releases/download/maixcam-1.0.0/maixcam-1.0.0.mcpb",
+ "sha256": "2532537cfb74e48acf2a58f9ec93aaa498de45891ef0c9e61f34bd5f434682f1",
+ "size": 673510,
+ "installed": 1155072,
+ "signature": "zAVE+U7ObzT8f7sMcgJVzxRcg61dweLUxHgC95JrWqYzbbko8UAzfSoHFAxk1uxtMfGF6Bm/LOTkv+CXvW9UDw==",
+ "permissions": {
+  "network": "devices",
+  "ports": [
+   7899
+  ],
+  "sites": [
+   "api.github.com"
+  ],
+  "files": "own",
+  "usb": false,
+  "background": false,
+  "why": {
+   "network": "To talk to your camera",
+   "sites": "To know when a new MaixPy is out"
+  }
+ },
+ "devices": [
+  {
+   "usb": "maixcam*"
+  },
+  {
+   "network": "maixcam*"
+  }
+ ],
+ "published": "2026-12-30"
+}
