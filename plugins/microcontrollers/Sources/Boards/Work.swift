@@ -61,6 +61,8 @@ final class McuWork {
         if !projects.isEmpty {
             out.append("Projects in \(McuToolchain.projectsDir.path): \(projects.prefix(20).joined(separator: ", "))\(projects.count > 20 ? " and \(projects.count - 20) more" : ""). Flash one unchanged with `flash` and its name in `project`, without `code`.")
         }
+        let away = boards.known.filter { boards.port($0.key) == nil }.sorted { $0.lastSeen > $1.lastSeen }.prefix(12).map(Self.awayLine)
+        if !away.isEmpty { out.append("Known, not plugged in now:\n" + away.joined(separator: "\n")) }
         if boards.ports.isEmpty { return (["No board is plugged in."] + out).joined(separator: "\n") }
         out += boards.ports.map { p in
             let k = boards.board(p.key)
@@ -76,6 +78,15 @@ final class McuWork {
             return "- " + parts.joined(separator: " · ")
         }
         return out.joined(separator: "\n")
+    }
+
+    /// A board seen before and not here now: what it is, when, and what was last sent to it.
+    nonisolated static func awayLine(_ k: KnownBoard) -> String {
+        var parts = [k.name + (k.chip.map { " (\($0.chip)\($0.memory.isEmpty ? "" : ", " + $0.memory))" } ?? ""), "last seen \(k.lastSeen.formatted(date: .abbreviated, time: .omitted))"]
+        // A program sent by a long command: its first words are enough.
+        let last = k.lastProgram.map { p in let line = p.split(separator: "\n").first.map(String.init) ?? p; return line.count > 110 || line != p ? String(line.prefix(110)) + "\u{2026}" : p }
+        parts.append(last.map { "last program sent\(k.lastProgramAt.map { " on " + $0.formatted(date: .abbreviated, time: .omitted) } ?? ""): \($0)" } ?? "no program recorded")
+        return "- " + parts.joined(separator: " \u{B7} ")
     }
 
     // MARK: Build
@@ -96,6 +107,22 @@ final class McuWork {
         let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
         let found = files.filter { ["ino", "h", "cpp"].contains($0.pathExtension) }.flatMap { McuBuildOutput.pathIncludes((try? String(contentsOf: $0, encoding: .utf8)) ?? "") }
         return found.first.map { "This program includes a library by its path (\($0)): write #include <\(($0 as NSString).lastPathComponent)> instead, so the build finds the library by its name and sketch.yaml records it. " } ?? ""
+    }
+
+    struct NoProgram: Error { let said: String }
+
+    /// A program that is already in a file of the conversation, and the name it gives its project.
+    /// A short path is looked for in `folders`, in order.
+    nonisolated static func program(at path: String, in folders: [String] = []) -> Result<(code: String, name: String), NoProgram> {
+        let full = (path as NSString).expandingTildeInPath
+        let places = full.hasPrefix("/") ? [full] : folders.map { (($0 as NSString).expandingTildeInPath as NSString).appendingPathComponent(full) }
+        let url = URL(fileURLWithPath: places.first { FileManager.default.fileExists(atPath: $0) } ?? places.first ?? full)
+        guard ["ino", "cpp", "c", "txt"].contains(url.pathExtension.lowercased()) else { return .failure(NoProgram(said: "`file` must be the path of an .ino file.")) }
+        guard let code = try? String(contentsOf: url, encoding: .utf8) else {
+            return .failure(NoProgram(said: "\(url.path) could not be read. This plugin only sees the folder of this conversation: give the full path of a file in it, or the program in `code`."))
+        }
+        guard !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .failure(NoProgram(said: "\(url.lastPathComponent) is empty.")) }
+        return .success((code, McuBuildOutput.sketchName(url.deletingPathExtension().lastPathComponent)))
     }
 
     /// Writes the project, or finds it.
@@ -233,7 +260,7 @@ final class McuWork {
             try? Data(McuSketchYAML.render(fqbn: fqbn, port: boards.port(key)?.path, platform: pack.core, platformVersion: v, indexURL: pack.index, libraries: libs).utf8).write(to: yamlURL, options: .atomic)
         }
         var line = before + Self.pathIncludeNote(folder) + "Built \(name) for \(McuTarget.name(of: target.fqbn)) (\(fqbn)) in \(took()) s."
-        if let s = McuBuildOutput.size(r.output) { line += " \(s.bytes / 1024) KB, \(s.percent)% of the flash." }
+        if let s = McuBuildOutput.size(r.output) { line += " \(s.bytes / 1024) KB, \(s.percent)% of the space the board keeps for a program." }
         if let m = McuBuildOutput.ram(r.output) { line += " Its variables take \(m.bytes / 1024) KB, \(m.percent)% of the memory (RAM)." }
         return Built(result: .ok(line + " Project: \(folder.path)"), project: folder, build: buildDir, fqbn: fqbn)
     }
